@@ -1491,6 +1491,8 @@ id_prod,ds_prod,qt_venda,estoque_saldo,alerta_estoque
           if (sb) sb.innerHTML = '<span class="dot" style="background:#f59e0b;box-shadow:0 0 8px #f59e0b;"></span> 🧪 Modo Demo Público (AWS Sandbox)';
           const un = document.querySelector('.mac-user-name');
           if (un) un.textContent = 'demo-lakehouse-aws';
+          const sesBtn = document.getElementById('btnOpenEmailCfg');
+          if (sesBtn) sesBtn.textContent = '✉️ SES: Modo Demo (Simulado)';
         }
       }).catch(() => {});
     })();

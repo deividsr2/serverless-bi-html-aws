@@ -2594,6 +2594,7 @@ const server = http.createServer(async (req, res) => {
               return {
                 name: f.name,
                 key: f.key,
+                format: 'parquet',
                 path: `s3://demo-lakehouse-aws/${f.key}`,
                 size: (sz / 1024).toFixed(1) + ' KB',
                 isParquet: true,
