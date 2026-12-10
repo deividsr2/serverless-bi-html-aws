@@ -63,9 +63,9 @@ function getDemoGovernanceState() {
       {
         bucket: 'demo-bucket-html-publico',
         pasta: 'brasileirao_2026_executivo_v1',
-        dash: 'Dashboard Executivo — Brasileirão 2026',
-        url: 'https://demo-bucket-html-publico.s3.amazonaws.com/dashboards/brasileirao_2026_executivo_v1/index.html',
-        sourcePath: 's3://demo-lakehouse-aws/futebol/brasileirao_2026_classificacao.parquet',
+        dash: 'Brasileirão 2026 · Corrida 38 Rodadas (Escudos)',
+        url: '/dash-brasileirao-2026.html',
+        sourcePath: 's3://demo-lakehouse-aws/futebol/brasileirao_2026_evolucao_38_rodadas.parquet',
         requireAuth: false,
         createdAt: now,
         updatedAt: now
@@ -2613,6 +2613,13 @@ const server = http.createServer(async (req, res) => {
         }
         if (pathname === '/api/governance/state' && req.method === 'GET') {
           return sendJSON(res, 200, getDemoGovernanceState());
+        }
+        if (pathname === '/api/governance/preview' && req.method === 'GET') {
+          const demoDashFile = path.join(PUBLIC_DIR, 'dash-brasileirao-2026.html');
+          if (fs.existsSync(demoDashFile)) {
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+            return res.end(fs.readFileSync(demoDashFile, 'utf8'));
+          }
         }
         if (pathname === '/api/governance/check-ses' && req.method === 'GET') {
           return sendJSON(res, 200, { success: true, configured: false, demoMode: true, message: 'Modo Demo (AWS SES desabilitado)' });
