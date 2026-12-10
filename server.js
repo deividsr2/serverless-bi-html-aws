@@ -45,6 +45,7 @@ const DEMO_MODE = String(process.env.DEMO_MODE || ENV.DEMO_MODE || '').toLowerCa
 const DEMO_DATA_DIR = path.join(ROOT_DIR, 'demo_data');
 
 const DEMO_VIRTUAL_FILES = [
+  { folder: 'futebol/', name: 'brasileirao_2026_evolucao_38_rodadas.parquet', key: 'futebol/brasileirao_2026_evolucao_38_rodadas.parquet' },
   { folder: 'futebol/', name: 'brasileirao_2026_classificacao.parquet', key: 'futebol/brasileirao_2026_classificacao.parquet' },
   { folder: 'futebol/', name: 'brasileirao_2026_jogadores.parquet', key: 'futebol/brasileirao_2026_jogadores.parquet' },
   { folder: 'vendas/', name: 'analise_estoque.parquet', key: 'vendas/analise_estoque.parquet' }
