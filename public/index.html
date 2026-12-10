@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Serverless BI Studio - Construtor Visual de Dashboards HTML</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="/vendor/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="dark-executive">
+
+  <div class="app-shell">
+    <!-- Floating macOS Glass Sidebar -->
+    <aside class="mac-sidebar" id="macSidebar">
+      <button type="button" class="mac-collapse-btn" id="macCollapseBtn" onclick="toggleMacSidebar()" title="Recolher / Expandir menu">‹</button>
+
+      <!-- 3 Mac Traffic Lights -->
+      <div class="mac-traffic-lights">
+        <span class="mac-dot red"></span>
+        <span class="mac-dot yellow"></span>
+        <span class="mac-dot green"></span>
+      </div>
+
+      <!-- Brand Row -->
+      <div class="mac-brand-row" onclick="switchMainScreen('creator')" style="cursor:pointer;">
+        <div class="mac-avatar">BI</div>
+        <div class="mac-brand-text">
+          <strong>Serverless BI Studio</strong>
+          <span>AWS Lakehouse &amp; HTML BI</span>
+        </div>
+      </div>
+
+      <div class="mac-divider"></div>
+
+      <!-- Sidebar Navigation -->
+      <nav class="mac-nav">
+        <div class="mac-nav-group open" id="macCreatorGroup">
+          <button type="button" class="mac-nav-item active" id="tabScreenCreator" onclick="onClickSidebarCreator()">
+            <span class="mac-nav-ico">⊞</span>
+            <span class="mac-nav-lbl">Criação</span>
+            <span class="mac-nav-chevron">⌃</span>
+          </button>
+          <div class="mac-submenu" id="creatorStepper">
+            <button type="button" class="mac-subitem active" id="node-step-1" onclick="navigateToStep(1)">
+              <span>1. Fonte &amp; Preview</span>
+              <span class="mac-sub-arrow">›</span>
+            </button>
+            <button type="button" class="mac-subitem is-locked" id="node-step-2" data-requires-source="1" onclick="navigateToStep(2)">
+              <span>2. Estilo &amp; Layout</span>
+              <span class="mac-sub-arrow">›</span>
+            </button>
+            <button type="button" class="mac-subitem is-locked" id="node-step-3" data-requires-source="1" onclick="navigateToStep(3)">
+              <span>3. Studio Canvas</span>
+              <span class="mac-sub-arrow">›</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="mac-nav-item" onclick="openAiConfigModal()" title="Modelo de IA &amp; API Key">
+          <span class="mac-nav-ico">✨</span>
+          <span class="mac-nav-lbl">Modelo de IA</span>
+        </button>
+
+        <button type="button" class="mac-nav-item is-locked" id="btnSidebarFields" data-requires-source="1" onclick="openSourceFieldsFromSidebar()" title="Selecione uma fonte de dados na Etapa 1 primeiro">
+          <span class="mac-nav-ico">🗂️</span>
+          <span class="mac-nav-lbl">Campos da Fonte</span>
+        </button>
+
+        <button type="button" class="mac-nav-item is-locked" id="btnSidebarCalc" data-requires-source="1" onclick="openCalcModal()" title="Selecione uma fonte de dados na Etapa 1 primeiro">
+          <span class="mac-nav-ico" style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;font-weight:700;">fx</span>
+          <span class="mac-nav-lbl">Campo Calculado</span>
+        </button>
+
+        <button type="button" class="mac-nav-item is-locked" id="btnSidebarConvert" data-requires-source="1" onclick="openConvertHtmlModal()" title="Selecione uma fonte de dados na Etapa 1 primeiro">
+          <span class="mac-nav-ico">⇄</span>
+          <span class="mac-nav-lbl">Converter HTML</span>
+        </button>
+      </nav>
+
+      <!-- Dashed Publish Dropzone CTA (inspired by reference) -->
+      <div class="mac-publish-wrap">
+        <button type="button" class="mac-publish-box is-locked" id="btnSidebarPublish" data-requires-source="1" onclick="openExportModal()" title="Selecione uma fonte de dados na Etapa 1 primeiro">
+          <span class="mac-publish-circle">+</span>
+          <span class="mac-publish-title">Publicar no S3</span>
+        </button>
+      </div>
+
+      <!-- Bottom-anchored Governance & Access Control -->
+      <div class="mac-sidebar-bottom">
+        <div class="mac-divider"></div>
+        <button type="button" class="mac-nav-item mac-gov-item" id="tabScreenGovernance" onclick="switchMainScreen('governance')" title="Governança &amp; Acessos (Tokens &amp; RLS)">
+          <span class="mac-nav-ico">🛡️</span>
+          <span class="mac-nav-lbl">Governança &amp; Acessos</span>
+          <span class="mac-gov-count" id="sidebarGovCount">0</span>
+        </button>
+        <div class="mac-user-footer" title="Bucket Lakehouse Conectado">
+          <span class="mac-user-dot"></span>
+          <span class="mac-user-name">dsr-flowlake-lakehouse</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Workspace Container -->
+    <div class="workspace-area">
+      <header class="workspace-topbar">
+        <div class="workspace-crumb" id="workspaceBreadcrumb">
+          <span class="crumb-pill">🎨 Criação</span>
+          <span class="crumb-sep">›</span>
+          <span id="workspaceBreadcrumbSub">1. Fonte &amp; Preview</span>
+        </div>
+        <div class="header-status">
+          <button type="button" class="btn btn-secondary" id="btnToggleDemoTimer" onclick="toggleDemoStopwatch()" title="Abrir cronômetro flutuante para gravação de vídeo" style="padding: 6px 12px; font-size: 0.78rem; border-radius: 999px;">
+            ⏱️ Cronômetro
+          </button>
+          <button type="button" class="btn btn-secondary" id="btnOpenAiConfig" onclick="openAiConfigModal()" style="padding: 6px 14px; font-size: 0.78rem; border-radius: 999px;">
+            🤖 <span id="activeAiBadge">IA: Modo Local (Configurar Modelo)</span>
+          </button>
+          <div class="status-badge">
+            <span class="dot"></span> AWS S3: dsr-flowlake-lakehouse
+          </div>
+        </div>
+      </header>
+
+      <div class="workspace-scroll">
+        <!-- Main Multi-Step Views -->
+        <main class="main-stage">
+
+    <!-- =================================================================== -->
+    <!-- ETAPA 1: FONTE DE DADOS & PREVIEW DE SCHEMA                         -->
+    <!-- =================================================================== -->
+    <section class="step-view active" id="view-step-1">
+      <div class="stage-content">
+        <div class="glass-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">📁 1. Escolha a Fonte de Dados & Inspecione o Schema</h2>
+            <p class="panel-subtitle">Selecione uma tabela Parquet no seu Lakehouse ou cole dados manuais. O sistema inspeciona as colunas e mostra uma prévia imediata.</p>
+          </div>
+
+          <!-- Tabs -->
+          <div class="tab-headers">
+            <button class="tab-link active" id="tabBtnS3" onclick="switchSourceTab('s3')">☁️ AWS S3 Lakehouse</button>
+            <button class="tab-link" id="tabBtnManual" onclick="switchSourceTab('manual')">✍️ Entrada Manual / Colar Dados (Gera Parquet)</button>
+          </div>
+
+          <!-- Tab 1: S3 Lakehouse Explorer -->
+          <div id="tabContentS3">
+            <div class="s3-explorer-panel">
+              <!-- Top Controls: Bucket Selector & Search -->
+              <div class="s3-top-bar">
+                <div class="s3-bucket-control">
+                  <label class="form-item-label" for="s3BucketSelect" style="margin: 0; white-space: nowrap;">🪣 Bucket S3:</label>
+                  <select id="s3BucketSelect" class="ctrl-select" style="min-width: 280px; font-weight: 600;" onchange="onS3BucketChanged(this.value)">
+                    <option value="dsr-flowlake-lakehouse">dsr-flowlake-lakehouse</option>
+                  </select>
+                  <button class="btn btn-secondary" id="btnRefreshS3" title="Atualizar Bucket e Pastas" onclick="refreshS3Explorer()">🔄 Atualizar</button>
+                  <button class="btn btn-secondary" id="btnCustomBucket" title="Digitar outro Bucket S3" onclick="promptCustomBucket()">✏️ Outro Bucket</button>
+                </div>
+
+                <div class="s3-search-box">
+                  <span style="opacity: 0.6;">🔍</span>
+                  <input type="text" id="s3FilterInput" class="ctrl-input" style="padding: 6px 10px; font-size: 0.85rem;" placeholder="Filtrar pastas ou arquivos..." oninput="filterS3Items(this.value)">
+                </div>
+              </div>
+
+              <!-- Breadcrumb navigation bar -->
+              <div class="s3-breadcrumbs-bar" id="s3BreadcrumbsBar">
+                <span class="crumb root" onclick="navigateS3Folder('')">☁️ s3://dsr-flowlake-lakehouse</span>
+              </div>
+
+              <!-- Explorer Items Grid (Folders & Files) -->
+              <div class="s3-items-grid" id="s3ItemsGrid">
+                <div style="color: var(--text-muted); padding: 20px;">Conectando e listando pastas do Lakehouse...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Manual Data Input -->
+          <div id="tabContentManual" style="display: none;">
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
+              <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <input type="text" id="manualTableName" class="ctrl-input" style="flex: 1; min-width: 220px;" placeholder="Nome da tabela (ex: vendas_estoque_sp)">
+                <input type="file" id="manualCsvFileInput" accept=".csv,.txt,.tsv" style="display: none;" onchange="handleManualCsvFileUpload(event)">
+                <button type="button" class="btn btn-secondary" onclick="document.getElementById('manualCsvFileInput').click()">📂 Subir Arquivo CSV</button>
+                <button type="button" class="btn btn-secondary" onclick="fillSampleData()">📋 Preencher Exemplo</button>
+              </div>
+              <textarea id="manualDataText" class="ctrl-input" style="height: 160px; font-family: 'JetBrains Mono', monospace;" placeholder="Cole aqui seu CSV ou JSON...
+id_prod,ds_prod,qt_venda,estoque_saldo,alerta_estoque
+101,Cafe Especial Gourmet 500g,120,10,Estoque critico
+102,Leite Integral Longa Vida 1L,300,-15,Ruptura confirmada
+103,Arroz Tipo 1 Nobre 5kg,45,60,Estoque normal
+104,Feijao Preto Carioca 1kg,140,-5,Ruptura confirmada
+105,Azeite Extra Virgem 500ml,85,40,Estoque normal"></textarea>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--text-muted); cursor: pointer;">
+                  <input type="checkbox" id="chkUploadS3" checked>
+                  Salvar também no AWS S3 Lakehouse (<code>s3://dsr-flowlake-lakehouse/manual/</code>)
+                </label>
+                <button class="btn btn-primary" id="btnSaveManual">💾 Converter para Parquet & Usar</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Real-Time Schema Preview Box -->
+          <div class="schema-preview-container" id="schemaPreviewBox" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+              <div>
+                <strong style="font-size: 0.95rem; color: #fff;">🔎 Metadados & Schema Detectado (DuckDB):</strong>
+                <span id="schemaStats" style="font-size: 0.8rem; color: var(--text-muted); margin-left: 8px;"></span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="toggleAiMetadataJson()">🧬 Ver Schema IA (JSON)</button>
+                <button type="button" class="btn btn-ai" style="padding: 4px 10px; font-size: 0.75rem;" onclick="openExternalAiModal('context')">📋 Gerar Contexto p/ IA Externa</button>
+                <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="openExternalAiModal('paste')">📥 Colar HTML Pronto</button>
+                <span class="pill-badge s3" id="activeSourceBadge"></span>
+              </div>
+            </div>
+
+            <div class="schema-chips-wrapper" id="schemaChips"></div>
+
+            <div id="schemaReadyBanner" style="display:none; margin-top:8px; padding:8px 12px; border-radius:8px; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.25); color:#6ee7b7; font-size:0.8rem;">
+              ✅ <strong>Fonte mapeada para a IA!</strong> Schema, tipos e caminho oficial já estão prontos para o modelo gerar seu dashboard em Chart.js.
+            </div>
+
+            <pre id="aiMetadataPreviewBox" class="ai-metadata-json-box" style="display: none;"></pre>
+
+            <div style="margin-top: 10px;">
+              <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Amostra dos Dados (Primeiras Linhas):</span>
+              <div class="sample-table-wrap" id="sampleTableWrap" style="margin-top: 6px;"></div>
+            </div>
+          </div>
+
+          <div class="nav-actions" style="flex-wrap: wrap; gap: 10px;">
+            <button class="btn btn-secondary" onclick="navigateToStep(2)">
+              🎨 Escolher Tema / Layout Antes
+            </button>
+            <button class="btn btn-secondary" onclick="openExternalAiModal('context')" title="Gera um prompt completo com caminho da fonte e metadados para colar em outra IA (ChatGPT, Gemini, Claude)">
+              📋 Gerar Contexto p/ IA Externa
+            </button>
+            <button class="btn btn-secondary" onclick="openExternalAiModal('paste')" title="Cole um HTML pronto gerado por outra IA para visualizar e publicar no S3">
+              📥 Colar HTML Pronto
+            </button>
+            <button class="btn btn-primary btn-lg" onclick="enterBlankCanvasFromSource()">
+              🚀 Abrir Canvas do Dashboard ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ETAPA 2: ESCOLHA DO ESTILO VISUAL & ESTRUTURA DO DASHBOARD          -->
+    <!-- =================================================================== -->
+    <section class="step-view" id="view-step-2">
+      <div class="stage-content">
+        <div class="glass-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">🎨 2. Escolha o Estilo Visual & Estrutura do Dashboard</h2>
+            <p class="panel-subtitle">Selecione o background, o layout de blocos desejado e se deseja que a IA pré-configure os campos com base no schema da fonte.</p>
+          </div>
+
+          <div class="step2-grid">
+            <!-- Left: Background / Theme Selector -->
+            <div>
+              <label class="form-item-label" style="font-size: 0.9rem; margin-bottom: 10px; display: block;">Escolha o Tema / Background:</label>
+              <div class="theme-options-grid">
+                <div class="theme-card selected" data-theme="dark-executive" onclick="selectTheme('dark-executive')">
+                  <div class="theme-swatch" style="background: #0b0f19; color: #3b82f6;">🌙</div>
+                  <strong>Dark Executive</strong>
+                  <span style="font-size: 0.75rem; color: var(--text-muted);">Navy escuro profissional</span>
+                </div>
+
+                <div class="theme-card" data-theme="clean-light" onclick="selectTheme('clean-light')">
+                  <div class="theme-swatch" style="background: #f8fafc; color: #0f172a; border-color: #cbd5e1;">☀️</div>
+                  <strong>Clean Light</strong>
+                  <span style="font-size: 0.75rem; color: var(--text-muted);">Branco corporativo minimalista</span>
+                </div>
+
+                <div class="theme-card" data-theme="cyber-neon" onclick="selectTheme('cyber-neon')">
+                  <div class="theme-swatch" style="background: #070913; color: #8b5cf6;">🌌</div>
+                  <strong>Cyber Neon</strong>
+                  <span style="font-size: 0.75rem; color: var(--text-muted);">Violeta escuro de alta tecnologia</span>
+                </div>
+
+                <div class="theme-card" data-theme="emerald-slate" onclick="selectTheme('emerald-slate')">
+                  <div class="theme-swatch" style="background: #061412; color: #10b981;">🌲</div>
+                  <strong>Emerald Finance</strong>
+                  <span style="font-size: 0.75rem; color: var(--text-muted);">Verde esmeralda analítico</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Layout / Blocks Selector -->
+            <div>
+              <label class="form-item-label" style="font-size: 0.9rem; margin-bottom: 10px; display: block;">Escolha a Estrutura de Blocos:</label>
+              <div class="layout-options-list">
+                <div class="layout-card selected" data-layout="standard" onclick="selectLayout('standard')">
+                  <div class="layout-icon">📊</div>
+                  <div class="layout-info">
+                    <strong>Executivo Completo (Recomendado)</strong>
+                    <span>3 Cards de KPI + 2 Gráficos (Barra & Rosca) + Tabela Analítica</span>
+                  </div>
+                </div>
+
+                <div class="layout-card" data-layout="kpi_heavy" onclick="selectLayout('kpi_heavy')">
+                  <div class="layout-icon">⚠️</div>
+                  <div class="layout-info">
+                    <strong>Foco em Ruptura & Estoque Crítico</strong>
+                    <span>4 Cards de KPI + 1 Gráfico Grande Comparativo + Tabela com Alertas</span>
+                  </div>
+                </div>
+
+                <div class="layout-card" data-layout="compact" onclick="selectLayout('compact')">
+                  <div class="layout-icon">📈</div>
+                  <div class="layout-info">
+                    <strong>Resumo Compacto</strong>
+                    <span>2 Cards de KPI em Destaque + 1 Gráfico Principal</span>
+                  </div>
+                </div>
+
+                <div class="layout-card" data-layout="blank" onclick="selectLayout('blank')">
+                  <div class="layout-icon">🛠️</div>
+                  <div class="layout-info">
+                    <strong>Esqueleto Vazio</strong>
+                    <span>Comece com canvas limpo e adicione os blocos que quiser</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- AI Auto-configure checkbox -->
+              <div style="margin-top: 18px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); padding: 12px 16px; border-radius: 10px;">
+                <label style="display: flex; align-items: center; gap: 10px; font-size: 0.88rem; font-weight: 500; cursor: pointer;">
+                  <input type="checkbox" id="chkAutoConfigureAi" checked>
+                  <span>⚡ <strong>Pré-configurar com IA:</strong> preenche os slots automaticamente usando os melhores campos detectados na sua fonte.</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-actions">
+            <button class="btn btn-secondary btn-lg" onclick="navigateToStep(1)">⬅ Voltar para Fonte</button>
+            <button class="btn btn-primary btn-lg" onclick="launchCanvasStudio()">
+              🚀 Gerar Dashboard no Canvas ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ETAPA 3: STUDIO CANVAS (CLICK-TO-CONFIGURE & EXPORTAR HTML)         -->
+    <!-- =================================================================== -->
+    <section class="step-view" id="view-step-3">
+      <!-- Toolbar -->
+      <div class="studio-toolbar">
+        <div class="toolbar-left">
+          <button class="btn btn-secondary" onclick="navigateToStep(1)" title="Trocar Fonte de Dados">
+            📁 <span id="toolbarSourceName">Tabela</span>
+          </button>
+          <button class="btn btn-secondary" onclick="navigateToStep(2)" title="Trocar Layout / Background">
+            🎨 Alterar Estilo
+          </button>
+          <button class="btn btn-secondary" id="btnToggleFieldsPanel" onclick="toggleFieldsPanel()" title="Mostrar/Ocultar painel de campos da fonte">
+            🗂️ Campos
+          </button>
+          <button class="btn btn-secondary" id="btnOpenCalcModal" title="Criar Campo Calculado com fórmulas SQL / DuckDB">
+            ➕ Campo Calculado
+          </button>
+          <button class="btn btn-secondary" id="btnOpenFilterModal" onclick="openAddFilterModal()" title="Adicionar filtro interativo ao dashboard">
+            🔍 + Filtro
+          </button>
+          <button class="btn btn-secondary" id="btnOpenConvertHtml" onclick="openConvertHtmlModal()" title="Colar um HTML pronto e converter para sua fonte oficial">
+            🔄 Converter HTML
+          </button>
+        </div>
+
+        <div class="toolbar-right">
+          <button class="btn btn-ai" id="btnStudioAiRefresh" title="Reanalisa e atualiza os blocos">⚡ Auto-Configurar IA</button>
+          <button class="btn btn-secondary" id="btnAddKpi">+ KPI</button>
+          <button class="btn btn-secondary" id="btnAddChart">+ Gráfico</button>
+          <button class="btn btn-primary" id="btnExportHtml">📥 Exportar / Publicar S3</button>
+        </div>
+      </div>
+
+      <!-- Canvas Studio Split: Visible Sticky Left Fields Sidebar + Right Prompt & Canvas -->
+      <div class="canvas-studio-wrap" id="canvasStudioWrap">
+        <aside class="fields-panel open" id="fieldsPanel">
+          <div class="fields-panel-header">
+            <span>🗂️ Campos da Fonte</span>
+            <button type="button" class="fields-panel-close" onclick="toggleFieldsPanel()" title="Recolher painel">&times;</button>
+          </div>
+          <div class="fields-panel-hint">Clique em um campo para inserir no prompt</div>
+          <div class="fields-panel-search">
+            <input type="text" id="fieldsPanelSearch" class="fields-panel-input" placeholder="🔍 Filtrar campos..." oninput="filterFieldsPanel(this.value)">
+          </div>
+          <div class="fields-panel-body" id="fieldsPanelBody">
+            <div class="fields-panel-empty">Selecione uma fonte para ver os campos.</div>
+          </div>
+        </aside>
+
+        <!-- Right Workspace: Prompt Bar + Session AI + Canvas Stage -->
+        <div class="canvas-body-wrap">
+          <!-- AI Prompt Bar inside Right Column (never pushes Campos da Fonte down!) -->
+          <div class="ai-prompt-bar">
+            <div class="ai-prompt-bar-inner">
+              <div class="ai-mode-switcher">
+                <button type="button" class="ai-mode-pill active" data-ai-mode="full_dash" onclick="setAiPromptMode('full_dash')">🚀 Montar Dash Completo</button>
+                <button type="button" class="ai-mode-pill" data-ai-mode="single_widget" onclick="setAiPromptMode('single_widget')">📊 Gráfico / Bloco Individual</button>
+                <button type="button" class="ai-mode-pill" onclick="openExternalAiModal('context')" title="Copiar contexto com caminho da fonte e metadados para usar em outra IA">📋 Contexto IA Externa</button>
+                <button type="button" class="ai-mode-pill" onclick="openExternalAiModal('paste')" title="Colar HTML pronto gerado por outra IA diretamente no Studio">📥 Colar HTML Pronto</button>
+                <button type="button" class="ai-mode-pill" onclick="openConvertHtmlModal()" title="Converter HTML existente com IA interna">🔄 Converter HTML</button>
+                <button type="button" class="ai-mode-pill" id="btnExpandPrompt" onclick="togglePromptEditorSize()" title="Expandir ou compactar área de texto">⛶ Expandir</button>
+                <span class="ai-official-source-hint" id="studioOfficialSourceHint" title="Fonte oficial vinculada aos metadados">Fonte: -</span>
+              </div>
+              <div class="ai-prompt-input-wrap">
+                <span class="ai-prompt-icon">✨</span>
+                <textarea id="canvasAiPromptInput" class="ai-prompt-input ai-prompt-textarea-inline" rows="3" placeholder="Descreva o dashboard completo com Chart.js que deseja gerar (clique nos campos à esquerda para inserir)... Ex: 'Monte um dash de vendas e ruptura por categoria com filtro de categoria e alerta_estoque'"></textarea>
+                <button class="btn btn-ai" id="btnRunCanvasAiPrompt" style="align-self:flex-end;">⚡ Gerar Dash com IA</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Session-Only API Key Quick Setup Banner (Zero Disk/LocalStorage Persistence) -->
+          <div class="session-ai-banner" id="sessionAiBanner">
+            <div class="session-ai-info">
+              <span style="font-size: 1.25rem;">🤖</span>
+              <div>
+                <strong>Conecte seu Modelo de IA nesta sessão</strong>
+                <span style="display:block; font-size:0.75rem; color:var(--text-muted);">🔒 Por segurança, sua API Key fica apenas na sessão atual e nunca é salva em disco.</span>
+              </div>
+            </div>
+            <div class="session-ai-fields">
+              <select id="quickAiProvider" class="ctrl-select" style="padding:6px 10px; font-size:0.8rem;" onchange="syncQuickAiProvider(this.value)">
+                <option value="openai">OpenAI</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="anthropic">Anthropic Claude</option>
+                <option value="openai_compatible">Compatível / Groq / OpenRouter</option>
+              </select>
+              <input type="text" id="quickAiModel" class="ctrl-input" list="aiModelSuggestions" style="padding:6px 10px; font-size:0.8rem; width:170px;" placeholder="Modelo (ex: gpt-4o-mini)">
+              <input type="password" id="quickAiKey" class="ctrl-input" style="padding:6px 10px; font-size:0.8rem; width:210px;" placeholder="Cole sua API Key aqui...">
+              <button type="button" class="btn btn-ai" style="padding:6px 14px; font-size:0.8rem;" onclick="applyQuickSessionAi()">✅ Ativar IA</button>
+              <button type="button" class="btn btn-secondary" style="padding:6px 10px; font-size:0.76rem;" onclick="openAiConfigModal()">⚙️ Mais opções</button>
+            </div>
+          </div>
+
+          <!-- Live AI-Generated HTML Dashboard Preview Stage -->
+          <div class="ai-html-stage" id="aiHtmlDashboardStage" style="display: none;">
+            <div class="ai-html-stage-bar">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span style="font-size:1.1rem;">🌐</span>
+                <div>
+                  <strong id="aiHtmlStageTitle" style="font-size:0.95rem;">Dashboard HTML Gerado pela IA</strong>
+                  <span id="aiHtmlStageMeta" style="display:block; font-size:0.74rem; color:var(--text-muted);">Chart.js + Dados reais da fonte oficial</span>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" onclick="copyGeneratedHtml()">📋 Copiar Código HTML</button>
+                <button type="button" class="btn btn-secondary" onclick="downloadCurrentAiHtml()">📥 Baixar .html</button>
+                <button type="button" class="btn btn-ai" id="btnPublishStageS3" onclick="openExportModalForAiPublish()">☁️ Publicar no S3 (Pasta / Versão)</button>
+                <button type="button" class="btn btn-secondary" onclick="toggleGeneratedHtmlCode()">&lt;/&gt; Ver Código</button>
+                <button type="button" class="btn btn-secondary" onclick="switchToBlocksView()">🧩 Editar em Blocos</button>
+              </div>
+            </div>
+            <div id="aiHtmlS3Banner" style="display:none; padding:10px 14px; border-radius:10px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.3); font-size:0.82rem;"></div>
+            <div id="aiHtmlCodeWrap" style="display:none;">
+              <textarea id="aiHtmlCodeBox" class="ctrl-input" readonly style="width:100%; height:220px; font-family:'JetBrains Mono',monospace; font-size:0.76rem;"></textarea>
+            </div>
+            <iframe id="aiHtmlLiveFrame" class="ai-html-live-frame"></iframe>
+          </div>
+
+          <!-- Dashboard Interactive Filters Bar -->
+          <div class="dashboard-filters-bar" id="dashboardFiltersBar" style="display: none;"></div>
+
+          <div class="canvas-layout-container" id="canvasLayoutContainer">
+          <!-- 1. Seção KPIs -->
+          <section class="canvas-section-block" id="section-kpis" data-section="kpis">
+            <div class="canvas-section-header">
+              <div class="canvas-section-title">
+                <span class="sec-icon">📊</span>
+                <span class="sec-title-text">Indicadores Chave (KPIs)</span>
+                <span class="sec-badge" id="kpiCountBadge">0 cards</span>
+              </div>
+              <div class="section-actions-wrap">
+                <button type="button" class="btn-sec-move" id="btnMoveSecKpisUp" title="Mover seção para cima" onclick="moveSection('kpis', -1)">▲ Acima</button>
+                <button type="button" class="btn-sec-move" id="btnMoveSecKpisDown" title="Mover seção para baixo" onclick="moveSection('kpis', 1)">▼ Abaixo</button>
+              </div>
+            </div>
+            <div class="kpi-row-grid" id="kpiRowGrid"></div>
+          </section>
+
+          <!-- 2. Seção Gráficos -->
+          <section class="canvas-section-block" id="section-charts" data-section="charts">
+            <div class="canvas-section-header">
+              <div class="canvas-section-title">
+                <span class="sec-icon">📈</span>
+                <span class="sec-title-text">Gráficos & Visualizações</span>
+                <span class="sec-badge" id="chartCountBadge">0 gráficos</span>
+              </div>
+              <div class="section-actions-wrap">
+                <button type="button" class="btn-sec-move" id="btnMoveSecChartsUp" title="Mover seção para cima" onclick="moveSection('charts', -1)">▲ Acima</button>
+                <button type="button" class="btn-sec-move" id="btnMoveSecChartsDown" title="Mover seção para baixo" onclick="moveSection('charts', 1)">▼ Abaixo</button>
+              </div>
+            </div>
+            <div class="charts-row-grid" id="chartsRowGrid"></div>
+          </section>
+
+          <!-- 3. Seção Tabela Analítica -->
+          <section class="canvas-section-block" id="section-table" data-section="table">
+            <div class="canvas-section-header">
+              <div class="canvas-section-title">
+                <span class="sec-icon">📋</span>
+                <span class="sec-title-text">Detalhamento Analítico</span>
+                <span class="sec-badge" id="tableCountBadge">1 tabela</span>
+              </div>
+              <div class="section-actions-wrap">
+                <button type="button" class="btn-sec-move" id="btnMoveSecTableUp" title="Mover seção para cima" onclick="moveSection('table', -1)">▲ Acima</button>
+                <button type="button" class="btn-sec-move" id="btnMoveSecTableDown" title="Mover seção para baixo" onclick="moveSection('table', 1)">▼ Abaixo</button>
+              </div>
+            </div>
+            <div class="table-row-grid" id="tableRowGrid"></div>
+          </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right-Side Inspector Drawer -->
+      <aside class="side-drawer" id="sideDrawer">
+        <div class="drawer-header">
+          <h2 id="drawerTitle">⚙️ Configurar Div</h2>
+          <button class="btn-close-drawer" id="btnCloseDrawer">&times;</button>
+        </div>
+
+        <div class="drawer-body" id="drawerBody">
+          <!-- Renderizado dinamicamente -->
+        </div>
+
+        <div class="drawer-footer">
+          <button class="btn btn-secondary" id="btnCancelDrawer">Cancelar</button>
+          <button class="btn btn-primary" id="btnSaveDrawer">Salvar e Atualizar Div</button>
+        </div>
+      </aside>
+    </section>
+
+  </main>
+
+  <!-- Governance & Access Management Screen (Tableau-inspired clean 4-view workspace) -->
+  <section id="screenGovernance" class="gov-page" style="display: none;">
+    <div class="gov-container">
+      <!-- Compact Header -->
+      <div class="gov-header-row">
+        <div>
+          <h2 style="font-size: 1.35rem; font-weight: 800;">🛡️ Governança &amp; Catálogo de Dashboards</h2>
+          <p style="font-size: 0.83rem; color: var(--text-muted); margin-top: 3px;">
+            Explore prévias visuais estilo Tableau, cadastre usuários e grupos, defina regras RLS e acompanhe auditoria.
+          </p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <span class="gov-storage-pill" id="govStorageBadge">⏳ Carregando...</span>
+          <a href="/portal.html" target="_blank" id="btnOpenPortalTop" class="btn btn-secondary" style="text-decoration:none; font-size:0.8rem;">🏢 Portal Workspace</a>
+          <button type="button" class="btn btn-secondary" onclick="checkDynamoDbGovernance()" id="btnCheckDynamo" style="font-size:0.8rem;">🗄️ DynamoDB</button>
+          <button type="button" class="btn btn-secondary" onclick="openEmailConfigModal()" id="btnSesStatusPill" style="font-size:0.8rem;">✉️ SES: tokens@dsrflowlake.cloud</button>
+          <button type="button" class="btn btn-primary" onclick="loadGovernanceState()" style="font-size:0.8rem;">🔄 Atualizar</button>
+        </div>
+      </div>
+
+      <!-- Tableau-style Underline Navigation Bar -->
+      <div class="tb-tabs-bar">
+        <button type="button" class="tb-tab active" id="govSubtabBtn_catalog" onclick="switchGovSubtab('catalog')">
+          📊 Dashboards <span class="tb-tab-count" id="govTabCountCatalog">0</span>
+        </button>
+        <button type="button" class="tb-tab" id="govSubtabBtn_users" onclick="switchGovSubtab('users')">
+          👥 Usuários &amp; Grupos <span class="tb-tab-count" id="govTabCountUsers">0</span>
+        </button>
+        <button type="button" class="tb-tab" id="govSubtabBtn_rls" onclick="switchGovSubtab('rls')">
+          🔒 Regras RLS <span class="tb-tab-count" id="govTabCountRls">0</span>
+        </button>
+        <button type="button" class="tb-tab" id="govSubtabBtn_audit" onclick="switchGovSubtab('audit')">
+          👁️ Acessos &amp; Auditoria <span class="tb-tab-count" id="govTabCountAudit">0</span>
+        </button>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 1 (TELA 2 DO PEDIDO): DASHBOARD CATALOG & PREVIEW ESTILO TABLEAU -->
+      <!-- ================================================================= -->
+      <div id="govPanelCatalog" class="gov-tabpanel active">
+        <div class="tb-layout">
+          <!-- Left Filter Rail (Tableau General Filters style) -->
+          <aside class="tb-filter-rail">
+            <div class="tb-rail-search">
+              <span>🔍</span>
+              <input type="text" id="govCatalogSearch" placeholder="Buscar dashboard ou pasta..." oninput="renderGovernanceCatalog()">
+            </div>
+
+            <div class="tb-rail-title">Filtros Gerais</div>
+
+            <div class="form-item">
+              <label class="form-item-label">Fonte Parquet</label>
+              <select id="govCatalogSourceFilter" class="ctrl-input" onchange="renderGovernanceCatalog()" style="font-size:0.78rem; padding:6px 8px;">
+                <option value="">Todas as fontes</option>
+              </select>
+            </div>
+
+            <div class="form-item">
+              <label class="form-item-label">Grupo / Perfil RLS</label>
+              <select id="govCatalogGroupFilter" class="ctrl-input" onchange="renderGovernanceCatalog()" style="font-size:0.78rem; padding:6px 8px;">
+                <option value="">Todos os grupos</option>
+              </select>
+            </div>
+
+            <div class="form-item">
+              <label class="form-item-label">Proteção</label>
+              <select id="govCatalogAuthFilter" class="ctrl-input" onchange="renderGovernanceCatalog()" style="font-size:0.78rem; padding:6px 8px;">
+                <option value="">Todos</option>
+                <option value="protected">🔒 Protegido (Token/Portal)</option>
+                <option value="open">🔓 Acesso Aberto</option>
+              </select>
+            </div>
+
+            <div class="form-item">
+              <label class="form-item-label">Ordenar por</label>
+              <select id="govCatalogSort" class="ctrl-input" onchange="renderGovernanceCatalog()" style="font-size:0.78rem; padding:6px 8px;">
+                <option value="recent">Mais recentes</option>
+                <option value="views">Mais visualizados</option>
+                <option value="name">Nome (A–Z)</option>
+              </select>
+            </div>
+
+            <div class="tb-rail-stats">
+              <div><span>Dashboards</span><strong id="govStatDashboards">0</strong></div>
+              <div><span>Acessos Ativos</span><strong id="govStatActive" style="color:#34d399;">0</strong></div>
+              <div><span>Visualizações</span><strong id="govStatAudit" style="color:#fbbf24;">0</strong></div>
+            </div>
+          </aside>
+
+          <!-- Right Catalog Grid / List -->
+          <div class="tb-content-area">
+            <div class="tb-content-toolbar">
+              <span id="govCatalogCountLbl" style="font-size:0.82rem; color:var(--text-muted);">0 dashboards encontrados</span>
+              <div class="tb-view-toggle">
+                <button type="button" class="tb-view-btn active" id="tbViewBtnGrid" onclick="setGovCatalogViewMode('grid')" title="Visualização em Cards">⊞ Cards</button>
+                <button type="button" class="tb-view-btn" id="tbViewBtnList" onclick="setGovCatalogViewMode('list')" title="Visualização em Lista">☰ Lista</button>
+              </div>
+            </div>
+            <div id="govCatalogGrid" class="tb-cards-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 2 (TELA 1 DO PEDIDO): USUÁRIOS & GRUPOS JUNTOS               -->
+      <!-- ================================================================= -->
+      <div id="govPanelUsers" class="gov-tabpanel" style="display:none;">
+        <div class="gov-portal-banner">
+          <div>
+            <strong>🏢 Portal Workspace (Usuários Internos)</strong>
+            <p style="font-size:0.79rem; color:var(--text-muted); margin-top:2px;">
+              Usuários <strong>INTERNO</strong> acessam todos os seus painéis sem token usando Login &amp; Senha no Portal; usuários <strong>EXTERNO</strong> usam apenas Link + Token.
+            </p>
+            <div style="font-size:0.75rem; margin-top:4px; word-break:break-all;" id="govPortalLinksText"></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="/portal.html" target="_blank" class="btn btn-primary" style="text-decoration:none; font-size:0.8rem;">↗️ Abrir Portal Local</a>
+            <a href="#" target="_blank" id="govPortalS3Anchor" class="btn btn-secondary" style="text-decoration:none; display:none; font-size:0.8rem;">☁️ Portal no S3</a>
+            <button type="button" class="btn btn-secondary" onclick="syncPortalS3Manual()" style="font-size:0.8rem;">🔄 Sincronizar S3</button>
+          </div>
+        </div>
+
+        <div class="gov-two-col" style="margin-top:16px; align-items:start;">
+          <!-- Left: Users Create + Users Table -->
+          <div style="display:flex; flex-direction:column; gap:16px;">
+            <div class="gov-card">
+              <div class="gov-card-head">
+                <h3>👤 Cadastrar / Editar Usuário</h3>
+              </div>
+              <form onsubmit="event.preventDefault(); createGovernanceUser();" style="display:flex; flex-direction:column; gap:10px;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                  <div class="form-item">
+                    <label class="form-item-label">Nome Completo</label>
+                    <input type="text" id="govUserNameInput" class="ctrl-input" placeholder="Ex: Deivid Rodrigues">
+                  </div>
+                  <div class="form-item">
+                    <label class="form-item-label">E-mail</label>
+                    <input type="email" id="govUserEmailInput" class="ctrl-input" placeholder="usuario@empresa.com" required>
+                  </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                  <div class="form-item">
+                    <label class="form-item-label">Tipo de Acesso</label>
+                    <select id="govUserTypeSelect" class="ctrl-input" onchange="toggleGovUserPassField()">
+                      <option value="EXTERNO">🌐 EXTERNO (Somente URL + Token)</option>
+                      <option value="INTERNO">🏢 INTERNO (Portal + Login/Senha)</option>
+                    </select>
+                  </div>
+                  <div class="form-item">
+                    <label class="form-item-label">Associar a um Grupo</label>
+                    <select id="govUserGroupSelect" class="ctrl-input"></select>
+                  </div>
+                </div>
+                <div class="form-item" id="govUserPassWrap" style="display:none;">
+                  <label class="form-item-label">Senha Inicial do Portal (criptografada no DynamoDB)</label>
+                  <input type="password" id="govUserPassInput" class="ctrl-input" placeholder="Mínimo 6 caracteres (vazio mantém atual)">
+                </div>
+                <button type="submit" class="btn btn-ai" id="btnSaveGovUser">💾 Salvar Usuário</button>
+              </form>
+            </div>
+
+            <div class="gov-card">
+              <div class="gov-card-head" style="display:flex; justify-content:space-between; align-items:center;">
+                <h3>📋 Usuários Cadastrados (<span id="govStatUsers">0</span>)</h3>
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="gov-table">
+                  <thead>
+                    <tr>
+                      <th>Nome / E-mail</th>
+                      <th>Tipo</th>
+                      <th>Grupo</th>
+                      <th>Senha</th>
+                      <th>Status</th>
+                      <th>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="govUsersTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Create Group + Groups Members Management -->
+          <div style="display:flex; flex-direction:column; gap:16px;">
+            <div class="gov-card">
+              <div class="gov-card-head">
+                <h3>🏷️ Criar Grupo de Usuários</h3>
+              </div>
+              <form onsubmit="event.preventDefault(); createSimpleGovernanceGroup();" style="display:flex; flex-direction:column; gap:10px;">
+                <div class="form-item">
+                  <label class="form-item-label">Nome do Grupo</label>
+                  <input type="text" id="govSimpleGroupName" class="ctrl-input" placeholder="Ex: comercial_sp, diretoria, gestores_bebidas" required>
+                </div>
+                <div class="form-item">
+                  <label class="form-item-label">Descrição / Finalidade (opcional)</label>
+                  <input type="text" id="govSimpleGroupDesc" class="ctrl-input" placeholder="Ex: Gestores regionais de vendas e estoque">
+                </div>
+                <button type="submit" class="btn btn-primary">➕ Criar Grupo</button>
+              </form>
+            </div>
+
+            <div class="gov-card">
+              <div class="gov-card-head" style="display:flex; justify-content:space-between; align-items:center;">
+                <h3>🧩 Grupos &amp; Membros (<span id="govStatGroups">0</span>)</h3>
+              </div>
+              <div id="govUsersGroupsList" class="gov-groups-stack"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 3 (TELA 3 DO PEDIDO): TELA DEDICADA SÓ PARA REGRAS RLS       -->
+      <!-- ================================================================= -->
+      <div id="govPanelRls" class="gov-tabpanel" style="display:none;">
+        <div class="gov-card">
+          <div class="gov-card-head">
+            <h3>🔒 Criar Regra de Row-Level Security (RLS)</h3>
+            <p style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">
+              Escolha a fonte de um dashboard publicado, selecione o campo e o valor permitido para o grupo. Quem pertencer ao grupo enxergará apenas os registros correspondentes.
+            </p>
+          </div>
+          <form onsubmit="event.preventDefault(); createGovernanceGroupStandalone();" style="display:grid; grid-template-columns:1.1fr 1.4fr 1.1fr 0.6fr 0.9fr auto; gap:10px; align-items:end; margin-top:12px; margin-bottom:18px;">
+            <div class="form-item">
+              <label class="form-item-label">Nome da Regra / Grupo</label>
+              <input type="text" id="govStandaloneGroupName" class="ctrl-input" placeholder="Ex: rls_grupo_1" required style="padding:8px 10px; font-size:0.82rem;">
+            </div>
+            <div class="form-item">
+              <label class="form-item-label">Fonte (dos Dashs criados)</label>
+              <select id="govStandaloneGroupFonte" class="ctrl-input" onchange="loadGovSourceFields('govStandaloneGroupFonte', 'govStandaloneGroupCampo')" style="padding:8px 10px; font-size:0.82rem;"></select>
+            </div>
+            <div class="form-item">
+              <label class="form-item-label">Campo da Fonte</label>
+              <select id="govStandaloneGroupCampo" class="ctrl-input" style="padding:8px 10px; font-size:0.82rem;">
+                <option value="">Carregando campos...</option>
+              </select>
+            </div>
+            <div class="form-item">
+              <label class="form-item-label">Operador</label>
+              <select id="govStandaloneGroupOp" class="ctrl-input" style="padding:8px 6px; font-size:0.82rem;">
+                <option value="=">=</option>
+                <option value="IN">IN</option>
+                <option value="!=">!=</option>
+              </select>
+            </div>
+            <div class="form-item">
+              <label class="form-item-label">Regra (Valor)</label>
+              <input type="text" id="govStandaloneGroupRegra" class="ctrl-input" placeholder="Ex: 1" style="padding:8px 10px; font-size:0.82rem;">
+            </div>
+            <button type="submit" class="btn btn-ai" style="padding:9px 16px; font-size:0.82rem; white-space:nowrap;">🔒 Salvar Regra RLS</button>
+          </form>
+
+          <div style="border-top:1px solid var(--border); padding-top:14px;">
+            <h4 style="font-size:0.86rem; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.04em;">Regras RLS Ativas</h4>
+            <div id="govGroupsList" class="gov-groups-grid"></div>
+          </div>
+
+          <div style="margin-top:18px; padding:12px 14px; border-radius:12px; background:rgba(139,92,246,0.08); border:1px dashed rgba(139,92,246,0.35); font-size:0.8rem; color:#c4b5fd;">
+            💡 <strong>Área extensível para futuras opções de RLS:</strong> esta aba foi isolada para evoluirmos com filtros dinâmicos por e-mail do usuário, múltiplas regras combinadas (<code>AND / OR</code>) e ocultação/mascaramento de colunas sensíveis por grupo.
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 4: TABELA GERAL DE TOKENS & AUDITORIA DE VISUALIZAÇÕES       -->
+      <!-- ================================================================= -->
+      <div id="govPanelAudit" class="gov-tabpanel" style="display:none;">
+        <div class="gov-card">
+          <div class="gov-card-head" style="justify-content:space-between; display:flex; align-items:center; flex-wrap:wrap; gap:10px;">
+            <h3>🗄️ Todos os Tokens &amp; Permissões (<code>dv_dash_governanca</code>)</h3>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <input type="text" id="govFilterInput" class="ctrl-input" placeholder="Filtrar por e-mail, grupo ou pasta..." oninput="renderGovernanceTables()" style="width:220px; padding:6px 10px; font-size:0.8rem;">
+              <select id="govGroupFilter" class="ctrl-input" onchange="renderGovernanceTables()" style="width:155px; padding:6px 10px; font-size:0.8rem;">
+                <option value="">Todos os Grupos</option>
+              </select>
+              <select id="govStatusFilter" class="ctrl-input" onchange="renderGovernanceTables()" style="width:130px; padding:6px 10px; font-size:0.8rem;">
+                <option value="">Todos Status</option>
+                <option value="ATIVO">ATIVO</option>
+                <option value="EXPIRADO">EXPIRADO</option>
+                <option value="REVOGADO">REVOGADO</option>
+              </select>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="gov-table">
+              <thead>
+                <tr>
+                  <th>pasta</th>
+                  <th>dash</th>
+                  <th>email_usuario</th>
+                  <th>tipo</th>
+                  <th>grupo (RLS)</th>
+                  <th>token</th>
+                  <th>expiracao_token</th>
+                  <th>token_status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="govAccessTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="gov-card" style="margin-top:16px;">
+          <div class="gov-card-head" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <h3>👁️ Auditoria de Visualizações (<code>ACCESS_LOG</code>)</h3>
+            <input type="text" id="govAuditFilterInput" class="ctrl-input" placeholder="Filtrar logs por usuário, dashboard ou método..." oninput="renderGovernanceAuditTable()" style="width:280px; padding:6px 10px; font-size:0.8rem;">
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="gov-table">
+              <thead>
+                <tr>
+                  <th>Data / Hora</th>
+                  <th>Usuário</th>
+                  <th>Tipo</th>
+                  <th>Dashboard</th>
+                  <th>Pasta</th>
+                  <th>Grupo RLS</th>
+                  <th>Método</th>
+                </tr>
+              </thead>
+              <tbody id="govAuditTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal: Live Preview de Dashboard (estilo Tableau) -->
+  <div class="overlay-modal" id="govDashPreviewModal">
+    <div class="modal-card" style="max-width: 1180px; width: 94vw; height: 88vh; display:flex; flex-direction:column;">
+      <div class="modal-head">
+        <div>
+          <h2 id="govPreviewModalTitle" style="font-size: 1.08rem; font-weight: 700;">👁️ Preview do Dashboard</h2>
+          <span id="govPreviewModalMeta" style="font-size:0.75rem; color:var(--text-muted);"></span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" class="btn btn-ai" id="govPreviewModalPermsBtn" style="font-size:0.78rem; padding:6px 12px;">🔑 Permissões deste Dash</button>
+          <a href="#" target="_blank" id="govPreviewModalS3Btn" class="btn btn-primary" style="text-decoration:none; font-size:0.78rem; padding:6px 12px;">↗️ Abrir S3</a>
+          <button class="btn-close-drawer" onclick="closeGovDashPreviewModal()">&times;</button>
+        </div>
+      </div>
+      <div style="flex:1; padding:12px; min-height:0;">
+        <iframe id="govPreviewModalFrame" style="width:100%; height:100%; border:1px solid var(--border); border-radius:12px; background:#0b0f19;"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Permissões & Concessões por Dashboard (estilo Tableau Permissions) -->
+  <div class="overlay-modal" id="govDashPermsModal">
+    <div class="modal-card" style="max-width: 960px; width: 94vw; max-height: 90vh; display:flex; flex-direction:column;">
+      <div class="modal-head">
+        <div>
+          <h2 id="govPermsModalTitle" style="font-size: 1.08rem; font-weight: 700;">🔑 Permissões do Dashboard</h2>
+          <span id="govPermsModalSub" style="font-size:0.76rem; color:var(--text-muted);"></span>
+        </div>
+        <button class="btn-close-drawer" onclick="closeGovDashPermsModal()">&times;</button>
+      </div>
+      <div class="modal-body-content" style="overflow-y:auto;">
+        <!-- Modo de Acesso do Dashboard: Link Público vs Protegido -->
+        <div id="govPermsPublicBanner" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 14px; border-radius:12px; margin-bottom:14px; background:rgba(139,92,246,0.09); border:1px solid rgba(139,92,246,0.28);">
+          <div style="display:flex; flex-direction:column; gap:4px; flex:1; min-width:240px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong id="govPermsAccessModeTitle" style="font-size:0.9rem;">🔒 Modo Protegido (Exige Token ou Login no Portal)</strong>
+            </div>
+            <span id="govPermsAccessModeDesc" style="font-size:0.76rem; color:var(--text-muted);">Somente usuários autorizados abaixo conseguem abrir a URL no S3.</span>
+            <div id="govPermsPublicUrlRow" style="display:none; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px;">
+              <code id="govPermsPublicUrlCode" style="font-size:0.74rem; padding:4px 8px; border-radius:6px; background:rgba(0,0,0,0.28); word-break:break-all;"></code>
+              <button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:0.74rem;" onclick="copyGovDashPublicUrl()">📋 Copiar Link Público</button>
+              <a id="govPermsPublicOpenLink" href="#" target="_blank" class="btn btn-secondary" style="padding:4px 10px; font-size:0.74rem; text-decoration:none;">↗️ Abrir</a>
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary" id="btnToggleGovPublicAccess" onclick="toggleGovDashPublicAccess()" style="font-size:0.8rem; padding:8px 14px; white-space:nowrap;">
+            🌐 Tornar Link Público (Sem Token)
+          </button>
+        </div>
+
+        <div class="gov-two-col" style="grid-template-columns: 1fr 1.25fr; align-items:start;">
+          <!-- Grant Form for THIS Dashboard -->
+          <div class="gov-card" style="padding:16px;">
+            <h3 style="font-size:0.94rem; margin-bottom:12px;">➕ Conceder Acesso</h3>
+            <form onsubmit="event.preventDefault(); grantGovernanceAccessUnified();" style="display:flex; flex-direction:column; gap:10px;">
+              <input type="hidden" id="govAccessPastaSelect" value="">
+              <div class="form-item">
+                <label class="form-item-label">Quem recebe o acesso?</label>
+                <div class="gov-grant-modes">
+                  <button type="button" class="gov-mode-btn active" data-mode="user" onclick="setGovGrantMode('user')">👤 Usuário</button>
+                  <button type="button" class="gov-mode-btn" data-mode="group" onclick="setGovGrantMode('group')">🏷️ Grupo</button>
+                  <button type="button" class="gov-mode-btn" data-mode="all" onclick="setGovGrantMode('all')">🌐 Todos</button>
+                </div>
+              </div>
+
+              <div id="govGrantUserBox" style="display:flex; flex-direction:column; gap:8px;">
+                <div class="form-item">
+                  <label class="form-item-label">Selecionar Usuário Cadastrado</label>
+                  <select id="govGrantExistingUserSelect" class="ctrl-input" onchange="onSelectGovGrantUser(this.value)"></select>
+                </div>
+                <div class="form-item" id="govGrantInlineEmailWrap" style="display:none;">
+                  <label class="form-item-label">Digitar e-mail avulso</label>
+                  <input type="email" id="govAccessEmailInput" class="ctrl-input" placeholder="ex: usuario@empresa.com">
+                </div>
+              </div>
+
+              <div id="govGrantGroupBox" style="display:none;">
+                <div class="form-item">
+                  <label class="form-item-label">Grupo RLS (libera p/ todos do grupo)</label>
+                  <select id="govGrantGroupBulkSelect" class="ctrl-input"></select>
+                </div>
+              </div>
+
+              <div id="govGrantAllBox" style="display:none; background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.28); padding:10px; border-radius:10px; font-size:0.78rem; color:#93c5fd;">
+                🌐 Libera para todos os usuários ativos cadastrados (respeitando o RLS de cada um).
+              </div>
+
+              <div class="form-item" id="govGrantOverrideGroupWrap">
+                <label class="form-item-label">Grupo RLS aplicado (opcional)</label>
+                <select id="govAccessGroupSelect" class="ctrl-input"></select>
+              </div>
+
+              <div id="govGrantInternalNote" style="display:none; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.28); padding:9px 11px; border-radius:10px; font-size:0.78rem; color:#6ee7b7;">
+                🏢 <strong>Usuário INTERNO:</strong> entra direto pelo Portal Workspace (sem token).
+              </div>
+
+              <div id="govGrantExpiryRow" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div class="form-item">
+                  <label class="form-item-label">Validade do Token</label>
+                  <select id="govAccessExpiryPreset" class="ctrl-input" onchange="toggleCustomGovExpiry()">
+                    <option value="24">24 horas</option>
+                    <option value="72">72 horas</option>
+                    <option value="168" selected>7 dias</option>
+                    <option value="720">30 dias</option>
+                    <option value="custom">Personalizada</option>
+                  </select>
+                </div>
+                <div class="form-item" id="govCustomExpiryWrap" style="display:none;">
+                  <label class="form-item-label">Data Exata</label>
+                  <input type="datetime-local" id="govAccessCustomExpiry" class="ctrl-input">
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-ai" id="btnCreateGovAccess">🔑 Conceder Acesso &amp; Gerar Token</button>
+              <label style="display:flex; align-items:center; gap:8px; font-size:0.78rem; color:var(--text-muted); cursor:pointer;">
+                <input type="checkbox" id="govAutoSendEmailCheck" style="width:14px; height:14px; accent-color:#3b82f6;">
+                <span>✉️ Enviar e-mail automático (AWS SES)</span>
+              </label>
+            </form>
+            <div id="govCreatedTokenBanner" style="display:none; margin-top:10px; padding:10px; border-radius:10px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); font-size:0.78rem;"></div>
+          </div>
+
+          <!-- Permissions list ONLY for THIS Dashboard -->
+          <div class="gov-card" style="padding:16px;">
+            <h3 style="font-size:0.94rem; margin-bottom:10px;">👥 Quem tem acesso a este Dashboard</h3>
+            <div style="overflow-x:auto; max-height:420px;">
+              <table class="gov-table">
+                <thead>
+                  <tr>
+                    <th>Usuário</th>
+                    <th>Grupo</th>
+                    <th>Acesso / Token</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="govPermsModalTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+      </div> <!-- /.workspace-scroll -->
+    </div> <!-- /.workspace-area -->
+  </div> <!-- /.app-shell -->
+
+  <!-- Modal: Export Standalone HTML & S3 Publish -->
+  <div class="overlay-modal" id="exportModal">
+    <div class="modal-card" style="max-width: 720px;">
+      <div class="modal-head">
+        <h2 style="font-size: 1.1rem; font-weight: 700;">📥 Exportar HTML & Publicar no AWS S3</h2>
+        <button class="btn-close-drawer" onclick="closeExportModal()">&times;</button>
+      </div>
+      <div class="modal-body-content">
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="form-item">
+            <label class="form-item-label">Título do Dashboard no HTML (<code>dash</code>)</label>
+            <input type="text" id="exportTitle" class="ctrl-input" value="Dashboard Executivo - Vendas, Estoque & Ruptura">
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="form-item">
+              <label class="form-item-label">Nome da Pasta no S3 (Versionamento / Atualização)</label>
+              <input type="text" id="exportFolderName" class="ctrl-input" placeholder="Ex: vendas_comercial_v1">
+            </div>
+            <div class="form-item">
+              <label class="form-item-label">Ou atualizar pasta existente</label>
+              <select id="exportExistingFolderSelect" class="ctrl-input" onchange="applyExistingFolderSelection()">
+                <option value="">✨ Nova pasta / versão...</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-item">
+            <label class="form-item-label">Modo de Acesso da URL no S3</label>
+            <input type="checkbox" id="exportRequireAuth" checked style="display:none;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <button type="button" id="btnExportModeProtected" onclick="selectExportAccessMode(true)" style="text-align:left; padding:11px 13px; border-radius:10px; cursor:pointer; background:rgba(139,92,246,0.16); border:1.5px solid #8b5cf6; color:inherit; display:flex; flex-direction:column; gap:4px;">
+                <strong style="font-size:0.84rem;">🔒 Protegido (Token / Login + RLS)</strong>
+                <span style="font-size:0.74rem; color:var(--text-muted);">Somente usuários autorizados na aba Governança ou no Portal BI abrem o dashboard.</span>
+              </button>
+              <button type="button" id="btnExportModePublic" onclick="selectExportAccessMode(false)" style="text-align:left; padding:11px 13px; border-radius:10px; cursor:pointer; background:rgba(255,255,255,0.03); border:1.5px solid var(--border); color:inherit; display:flex; flex-direction:column; gap:4px;">
+                <strong style="font-size:0.84rem;">🌐 Link Público (Sem Token)</strong>
+                <span style="font-size:0.74rem; color:var(--text-muted);">URL aberta no S3 — qualquer pessoa com o link acessa direto, sem cadastrar usuário nem token.</span>
+              </button>
+            </div>
+          </div>
+          <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.5;">
+            O download <code>.html</code> embute dados apurados + filtros para rodar 100% offline. Ao publicar no S3, envia <code>index.html</code>, <code>dash-runtime.js</code>, <code>data.json</code>, <code>access.json</code> e <code>fonte.parquet</code> na pasta escolhida.
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.22); padding: 10px 14px; border-radius: 10px;">
+            <span style="font-size: 0.8rem; color: #93c5fd; flex: 1;">
+              🪣 Bucket para hospedagem HTML: <strong id="exportHtmlBucketLabel">dsr-flowlake-lakehouse</strong>
+            </span>
+            <button type="button" class="btn btn-secondary" id="btnSetupHtmlBucket" style="font-size: 0.76rem; padding: 5px 10px;" onclick="handleSetupHtmlBucket()">🌐 Preparar Bucket HTML S3</button>
+          </div>
+          <div id="exportFeedbackBox" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); color: #6ee7b7; padding: 12px; border-radius: 8px; display: none;"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary" onclick="closeExportModal()">Fechar</button>
+        <button class="btn btn-secondary" id="btnPublishS3" onclick="handlePublishToS3()">☁️ Publicar no S3 & Gerar URL</button>
+        <button class="btn btn-primary" id="btnDoExport">📥 Gerar e Baixar .html</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Configurar Modelo IA & API Key -->
+  <div class="overlay-modal" id="aiConfigModal">
+    <div class="modal-card" style="max-width: 580px;">
+      <div class="modal-head">
+        <h2 style="font-size: 1.1rem; font-weight: 700;">🤖 Configurar Modelo de IA & API Key</h2>
+        <button class="btn-close-drawer" onclick="closeAiConfigModal()">&times;</button>
+      </div>
+      <div class="modal-body-content">
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.45;">
+            Escolha qualquer provedor e modelo. 🔒 Por segurança, sua chave fica salva <strong>apenas nesta sessão</strong> (<code>sessionStorage</code> / memória) e o agente recebe somente os <strong>metadados/schema da fonte</strong>.
+          </p>
+
+          <div class="form-item">
+            <label class="form-item-label">Provedor</label>
+            <select id="aiCfgProvider" class="ctrl-select" onchange="onAiProviderChanged(this.value)">
+              <option value="openai">OpenAI (ChatGPT / GPT-4o / o3)</option>
+              <option value="gemini">Google Gemini (Gemini 3.8 Flash / Pro)</option>
+              <option value="anthropic">Anthropic (Claude Sonnet / Haiku)</option>
+              <option value="openai_compatible">OpenRouter / Groq / DeepSeek / Endpoint Compatível</option>
+            </select>
+          </div>
+
+          <div class="form-item">
+            <label class="form-item-label">Nome Exato do Modelo (digite o modelo desejado)</label>
+            <input type="text" id="aiCfgModel" class="ctrl-input" list="aiModelSuggestions" placeholder="Ex: gpt-4o-mini, gemini-3.8-flash, claude-sonnet-4-20250514">
+            <datalist id="aiModelSuggestions">
+              <option value="gemini-3-flash-preview">
+              <option value="gemini-2.5-flash">
+              <option value="gemini-2.5-flash-lite">
+              <option value="gemini-flash-latest">
+              <option value="gemma-4-31b-it">
+              <option value="gpt-4o-mini">
+              <option value="gpt-4o">
+              <option value="gpt-4.1">
+              <option value="claude-sonnet-4-20250514">
+              <option value="claude-3-5-haiku-latest">
+              <option value="llama-3.3-70b-versatile">
+              <option value="deepseek-chat">
+            </datalist>
+          </div>
+
+          <div class="form-item" id="aiCfgBaseUrlWrap" style="display: none;">
+            <label class="form-item-label">Base URL (Compatível com OpenAI API)</label>
+            <input type="text" id="aiCfgBaseUrl" class="ctrl-input" placeholder="Ex: https://api.groq.com/openai/v1 ou https://openrouter.ai/api/v1">
+          </div>
+
+          <div class="form-item">
+            <label class="form-item-label">API Key</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="password" id="aiCfgApiKey" class="ctrl-input" style="flex: 1;" placeholder="Cole sua API Key aqui...">
+              <button type="button" class="btn btn-secondary" style="padding: 6px 10px;" onclick="toggleAiKeyVisibility()">👁️</button>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary" id="btnTestAiConn" onclick="testAiConnection()">🧪 Testar Conexão</button>
+            <button type="button" class="btn btn-secondary" id="btnListKeyModels" onclick="listKeyModels()">📋 Ver Modelos da Chave</button>
+            <span id="aiCfgStatusMsg" style="font-size: 0.82rem; color: var(--text-muted);"></span>
+          </div>
+          <div id="aiCfgModelsListBox" class="schema-chips-wrapper" style="display: none; max-height: 110px; overflow-y: auto;"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary" onclick="clearAiConfig()" style="margin-right: auto;">Limpar Chave</button>
+        <button class="btn btn-secondary" onclick="closeAiConfigModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveAiConfig()">💾 Salvar Configuração IA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Contexto para IA Externa & Colar HTML Pronto -->
+  <div class="overlay-modal" id="externalAiModal">
+    <div class="modal-card" style="max-width: 960px;">
+      <div class="modal-head">
+        <div>
+          <h2 style="font-size: 1.12rem; font-weight: 700;">🤖 IA Externa: Gerar Contexto &amp; Colar HTML Pronto</h2>
+          <p style="font-size: 0.76rem; color: var(--text-muted); margin-top: 2px;">
+            Fonte oficial vinculada: <code id="extAiSourceLabel">-</code>
+            <span id="extAiSourceStats" style="margin-left: 8px;"></span>
+          </p>
+        </div>
+        <button class="btn-close-drawer" onclick="closeExternalAiModal()">&times;</button>
+      </div>
+      <div class="modal-body-content">
+        <!-- Tabs -->
+        <div style="display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-ai" id="extAiTabBtnContext" onclick="switchExternalAiTab('context')" style="font-size: 0.82rem; padding: 7px 14px;">
+            📋 1. Gerar Contexto (Prompt + Metadados)
+          </button>
+          <button type="button" class="btn btn-secondary" id="extAiTabBtnPaste" onclick="switchExternalAiTab('paste')" style="font-size: 0.82rem; padding: 7px 14px;">
+            📥 2. Colar HTML Pronto
+          </button>
+        </div>
+
+        <!-- TAB 1: GERAR CONTEXTO -->
+        <div id="extAiPaneContext" style="display: flex; flex-direction: column; gap: 12px;">
+          <div style="padding: 10px 14px; border-radius: 10px; background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.28); font-size: 0.8rem; color: #bfdbfe;">
+            💡 <strong>Como funciona:</strong> Copie o contexto abaixo (contendo apenas o <strong>caminho oficial da fonte</strong> e os <strong>metadados/schema leve</strong>, sem enviar milhões de linhas) e cole na IA externa de sua preferência (Gemini, ChatGPT, Claude, etc.). Depois, pegue o HTML gerado e cole na aba <strong>"2. Colar HTML Pronto"</strong> — o Studio injeta os dados reais do DuckDB + RLS automaticamente!
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 220px; gap: 10px;">
+            <div class="form-item" style="margin: 0;">
+              <label class="form-item-label">Objetivo / Pedido para a IA Externa (opcional)</label>
+              <input type="text" id="extAiCustomGoal" class="ctrl-input" placeholder="Ex: Dashboard executivo de vendas e ruptura por categoria com KPIs, 2 gráficos Chart.js e filtro por categoria" oninput="refreshExternalAiContext()">
+            </div>
+            <div class="form-item" style="margin: 0;">
+              <label class="form-item-label">Tema Visual Desejado</label>
+              <select id="extAiThemeSelect" class="ctrl-select" onchange="refreshExternalAiContext()">
+                <option value="dark-executive">🌙 Dark Executive (Navy)</option>
+                <option value="clean-light">☀️ Clean Light (Branco)</option>
+                <option value="cyber-neon">🌌 Cyber Neon (Violeta)</option>
+                <option value="emerald-slate">🌲 Emerald Finance (Verde)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-item" style="margin: 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <label class="form-item-label" style="margin: 0;">Contexto Pronto para Copiar (Caminho + Metadados JSON + Contrato de Dados):</label>
+              <span id="extAiCharCount" style="font-size: 0.72rem; color: var(--text-muted);"></span>
+            </div>
+            <textarea id="extAiContextText" class="ctrl-input" readonly style="height: 290px; font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; line-height: 1.45;"></textarea>
+          </div>
+        </div>
+
+        <!-- TAB 2: COLAR HTML PRONTO -->
+        <div id="extAiPanePaste" style="display: none; flex-direction: column; gap: 12px;">
+          <div style="padding: 10px 14px; border-radius: 10px; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.28); font-size: 0.8rem; color: #a7f3d0;">
+            🚀 <strong>Colar HTML Pronto:</strong> Cole abaixo o código HTML retornado pela outra IA (pode incluir ou não blocos <code>```html</code>). Ao carregar, o dashboard abre direto no <strong>Studio Preview</strong> pronto para visualizar, baixar ou <strong>Publicar no S3 com Governança &amp; RLS</strong>.
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end;">
+            <div class="form-item" style="margin: 0;">
+              <label class="form-item-label">Título do Dashboard (opcional — se vazio, lê a tag &lt;title&gt;)</label>
+              <input type="text" id="extAiDashTitle" class="ctrl-input" placeholder="Ex: Dashboard Comercial - Vendas & Ruptura">
+            </div>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 0.8rem; cursor: pointer; padding: 8px 12px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid var(--border);">
+              <input type="checkbox" id="chkExtAiInjectData" checked>
+              <span>🦆 Injetar dados reais do DuckDB (<code>window.DV_DATA</code> + RLS)</span>
+            </label>
+          </div>
+
+          <div class="form-item" style="margin: 0;">
+            <label class="form-item-label">Cole aqui o código HTML pronto:</label>
+            <textarea id="extAiHtmlInput" class="ctrl-input" style="height: 280px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; line-height: 1.4;" placeholder="<!DOCTYPE html>&#10;<html lang=&quot;pt-BR&quot;>&#10;  ... cole aqui o HTML gerado pela outra IA ...&#10;</html>"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot" style="justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+        <button class="btn btn-secondary" onclick="closeExternalAiModal()">Fechar</button>
+        <div id="extAiFootContext" style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-primary" onclick="copyExternalAiContext()">📋 Copiar Contexto Completo</button>
+          <button type="button" class="btn btn-ai" onclick="switchExternalAiTab('paste')">📥 Já tenho o HTML — Colar Agora ➔</button>
+        </div>
+        <div id="extAiFootPaste" style="display: none; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary" onclick="switchExternalAiTab('context')">⬅ Voltar ao Contexto</button>
+          <button type="button" class="btn btn-ai" id="btnLoadExternalHtml" onclick="loadPastedExternalHtml()">⚡ Carregar HTML &amp; Visualizar no Studio</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Converter HTML Pronto -->
+  <div class="overlay-modal" id="convertHtmlModal">
+    <div class="modal-card" style="max-width: 960px;">
+      <div class="modal-head">
+        <div>
+          <h2 style="font-size: 1.1rem; font-weight: 700;">🔄 Converter HTML Existente para Fonte Oficial & Chart.js</h2>
+          <p style="font-size: 0.76rem; color: var(--text-muted); margin-top: 2px;">Fonte oficial vinculada: <code id="convertHtmlSourceLabel">-</code></p>
+        </div>
+        <button class="btn-close-drawer" onclick="closeConvertHtmlModal()">&times;</button>
+      </div>
+      <div class="modal-body-content">
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <span style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 6px;">Campos da fonte oficial (clique para copiar/inserir na instrução):</span>
+            <div class="schema-chips-wrapper" id="convertHtmlFieldChips" style="max-height: 75px; overflow-y: auto;"></div>
+          </div>
+
+          <div class="form-item">
+            <label class="form-item-label">Instrução para o Agente (opcional)</label>
+            <input type="text" id="convertHtmlInstruction" class="ctrl-input" placeholder="Ex: Adapte os cards para qt_venda e estoque_saldo, use Chart.js por categoria e inclua filtro por categoria">
+          </div>
+
+          <div class="form-item">
+            <label class="form-item-label">Cole aqui seu HTML pronto:</label>
+            <textarea id="convertHtmlInput" class="ctrl-input" style="height: 170px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;" placeholder="<!DOCTYPE html>&#10;<html>... cole seu HTML existente aqui ...</html>"></textarea>
+          </div>
+
+          <div id="convertHtmlResultBox" style="display: none; border-top: 1px solid var(--border); padding-top: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+              <span id="convertHtmlSummary" style="font-size: 0.84rem; color: #6ee7b7; font-weight: 600;"></span>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-secondary" style="font-size: 0.78rem; padding: 5px 10px;" onclick="importConvertedToCanvas()">🎨 Importar Blocos pro Canvas</button>
+                <button type="button" class="btn btn-secondary" style="font-size: 0.78rem; padding: 5px 10px;" id="btnPublishConvertedS3">☁️ Publicar no S3 (URL)</button>
+                <a id="btnOpenConvertedTab" href="#" target="_blank" class="btn btn-primary" style="font-size: 0.78rem; padding: 5px 10px; text-decoration: none;">↗️ Abrir HTML Convertido</a>
+              </div>
+            </div>
+            <div id="convertHtmlS3LinkBox" style="display: none; margin-bottom: 8px; padding: 8px 12px; border-radius: 8px; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25); font-size: 0.8rem;"></div>
+            <iframe id="convertHtmlPreviewFrame" style="width: 100%; height: 280px; border: 1px solid var(--border); border-radius: 10px; background: #0b0f19;"></iframe>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary" onclick="closeConvertHtmlModal()">Fechar</button>
+        <button class="btn btn-ai" id="btnRunConvertHtml" onclick="runConvertHtml()">⚡ Converter HTML com IA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Adicionar Filtro ao Dashboard -->
+  <div class="overlay-modal" id="addFilterModal">
+    <div class="modal-card" style="max-width: 460px;">
+      <div class="modal-head">
+        <h2 style="font-size: 1.05rem; font-weight: 700;">🔍 Adicionar Filtro Interativo ao Dashboard</h2>
+        <button class="btn-close-drawer" onclick="closeAddFilterModal()">&times;</button>
+      </div>
+      <div class="modal-body-content">
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="form-item">
+            <label class="form-item-label">Campo para Filtrar</label>
+            <select id="newFilterField" class="ctrl-select"></select>
+          </div>
+          <div class="form-item">
+            <label class="form-item-label">Rótulo do Filtro</label>
+            <input type="text" id="newFilterLabel" class="ctrl-input" placeholder="Ex: Categoria, Alerta de Estoque">
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary" onclick="closeAddFilterModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="confirmAddFilter()">➕ Adicionar Filtro</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Criar Campo Calculado (DuckDB SQL) -->
+  <div class="overlay-modal" id="calcModal">
+    <div class="modal-card" style="max-width: 650px;">
+      <div class="modal-head">
+        <h2 style="font-size: 1.15rem; font-weight: 700;">➕ Criar Campo Calculado (DuckDB SQL)</h2>
+        <button class="btn-close-drawer" onclick="closeCalcModal()">&times;</button>
+      </div>
+      <div class="modal-body-content">
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+            Crie colunas virtuais calculadas dinamicamente no Lakehouse via DuckDB. A nova coluna fica disponível instantaneamente em KPIs, Gráficos e Tabelas.
+          </p>
+
+          <div class="form-item">
+            <label class="form-item-label">Nome da Nova Coluna Calculada</label>
+            <input type="text" id="calcFieldName" class="ctrl-input" placeholder="Ex: giro_estoque, margem_lucro, cobertura_dias">
+          </div>
+
+          <div class="form-item">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <label class="form-item-label" style="margin: 0;">Fórmula DuckDB SQL</label>
+              <div style="display: flex; gap: 6px;">
+                <button type="button" class="btn btn-secondary" style="font-size: 0.72rem; padding: 2px 8px;" onclick="applyCalcTemplate('giro')">Giro</button>
+                <button type="button" class="btn btn-secondary" style="font-size: 0.72rem; padding: 2px 8px;" onclick="applyCalcTemplate('cobertura')">Cobertura</button>
+                <button type="button" class="btn btn-secondary" style="font-size: 0.72rem; padding: 2px 8px;" onclick="applyCalcTemplate('margem')">Margem %</button>
+              </div>
+            </div>
+            <textarea id="calcFieldFormula" class="ctrl-input" style="height: 85px; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;" placeholder="Ex: ROUND(COALESCE(TRY_CAST(qt_venda AS DOUBLE) / NULLIF(TRY_CAST(estoque_saldo AS DOUBLE), 0), 0), 2)"></textarea>
+          </div>
+
+          <!-- Column chips to click and insert -->
+          <div>
+            <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 6px;">Clique numa coluna para inserir na fórmula:</span>
+            <div class="schema-chips-wrapper" id="calcModalChips" style="max-height: 85px; overflow-y: auto;"></div>
+          </div>
+
+          <!-- Test button & output preview -->
+          <div style="display: flex; gap: 10px; align-items: center;">
+            <button type="button" class="btn btn-secondary" id="btnTestFormula">🧪 Testar Fórmula no Lakehouse</button>
+            <span id="calcTestStatus" style="font-size: 0.82rem; color: var(--text-muted);"></span>
+          </div>
+          <div id="calcTestResultBox" style="display: none; background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 10px 14px; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;"></div>
+
+          <!-- Existing Calculated Fields list -->
+          <div id="calcExistingSection" style="margin-top: 8px; border-top: 1px solid var(--border); padding-top: 12px;">
+            <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 8px;">Campos Calculados Ativos:</span>
+            <div id="calcFieldsList" style="display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary" onclick="closeCalcModal()">Fechar</button>
+        <button class="btn btn-primary" id="btnSaveCalcField">💾 Salvar Campo Calculado</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Remetente AWS SES -->
+  <div class="overlay-modal" id="emailConfigModal">
+    <div class="modal-card" style="max-width: 520px;">
+      <div class="modal-head">
+        <h2 style="font-size: 1.1rem; font-weight: 700;">✉️ Remetente AWS SES</h2>
+        <button class="btn-close-drawer" onclick="closeEmailConfigModal()">&times;</button>
+      </div>
+      <div class="modal-body-content">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <p style="font-size:0.82rem; color:var(--text-muted); line-height:1.5;">
+            O envio de tokens está integrado direto ao <strong>Amazon SES</strong>. Basta clicar no ícone <strong>✉️</strong> da tabela para disparar automaticamente sem senha ou configuração extra.
+          </p>
+          <div id="sesIdentitiesStatusBox" style="background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.28); padding:10px 12px; border-radius:8px; font-size:0.8rem;">
+            Verificando identidades SES...
+          </div>
+          <div class="form-item">
+            <label class="form-item-label">E-mail Remetente Padrão (domínio verificado no SES)</label>
+            <input type="email" id="emailCfgFrom" class="ctrl-input" value="tokens@dsrflowlake.cloud" placeholder="tokens@dsrflowlake.cloud">
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" onclick="closeEmailConfigModal()">Fechar</button>
+        <button type="button" class="btn btn-primary" onclick="saveEmailConfig()">💾 Salvar Remetente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="studioToast" class="studio-toast"></div>
+
+  <script src="/js/app.js"></script>
+  <!-- Floating Draggable Demo Stopwatch for Video Recording -->
+  <div id="demoStopwatchWidget" style="display:none; position:fixed; top:68px; right:26px; z-index:9999; align-items:center; gap:10px; padding:10px 14px; border-radius:14px; background:rgba(10,15,28,0.94); backdrop-filter:blur(16px); border:1.5px solid rgba(16,185,129,0.5); box-shadow:0 18px 45px rgba(0,0,0,0.6); cursor:grab; user-select:none;">
+    <span id="swDot" style="width:10px; height:10px; border-radius:50%; background:#64748b; flex-shrink:0;"></span>
+    <span id="swDisplay" style="font-family:'JetBrains Mono',monospace; font-size:1.25rem; font-weight:800; color:#f8fafc; min-width:86px; letter-spacing:0.03em;">00:00.0</span>
+    <button type="button" id="swBtnToggle" onclick="swStartPause()" style="background:#10b981; color:#042f2e; border:none; border-radius:8px; padding:5px 10px; font-size:0.78rem; font-weight:800; cursor:pointer;">▶ Iniciar</button>
+    <button type="button" onclick="swReset()" title="Zerar" style="background:rgba(255,255,255,0.08); color:#e2e8f0; border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:5px 8px; font-size:0.78rem; font-weight:700; cursor:pointer;">↺</button>
+    <button type="button" onclick="toggleDemoStopwatch()" title="Ocultar" style="background:transparent; color:#94a3b8; border:none; font-size:1rem; font-weight:700; cursor:pointer; padding:0 4px;">&times;</button>
+  </div>
+  <script>
+    (function(){
+      let running = false, elapsedMs = 0, lastTs = 0, rafId = null;
+      const widget = document.getElementById('demoStopwatchWidget');
+      const disp = document.getElementById('swDisplay');
+      const dot = document.getElementById('swDot');
+      const btn = document.getElementById('swBtnToggle');
+
+      function fmt(ms){
+        const totalSec = Math.floor(ms / 1000);
+        const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const s = String(totalSec % 60).padStart(2, '0');
+        const d = Math.floor((ms % 1000) / 100);
+        return m + ':' + s + '.' + d;
+      }
+      function tick(now){
+        if (!running) return;
+        elapsedMs += (now - lastTs);
+        lastTs = now;
+        if (disp) disp.textContent = fmt(elapsedMs);
+        rafId = requestAnimationFrame(tick);
+      }
+      window.toggleDemoStopwatch = function(){
+        if (!widget) return;
+        widget.style.display = widget.style.display === 'none' ? 'flex' : 'none';
+      };
+      window.swStartPause = function(){
+        running = !running;
+        if (running){
+          lastTs = performance.now();
+          if (dot){ dot.style.background = '#10b981'; dot.style.boxShadow = '0 0 12px #10b981'; }
+          if (btn){ btn.textContent = '⏸ Pausar'; btn.style.background = '#f59e0b'; btn.style.color = '#1e1b4b'; }
+          rafId = requestAnimationFrame(tick);
+        } else {
+          if (rafId) cancelAnimationFrame(rafId);
+          if (dot){ dot.style.background = '#f59e0b'; dot.style.boxShadow = 'none'; }
+          if (btn){ btn.textContent = '▶ Continuar'; btn.style.background = '#10b981'; btn.style.color = '#042f2e'; }
+        }
+      };
+      window.swReset = function(){
+        running = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        elapsedMs = 0;
+        if (disp) disp.textContent = '00:00.0';
+        if (dot){ dot.style.background = '#64748b'; dot.style.boxShadow = 'none'; }
+        if (btn){ btn.textContent = '▶ Iniciar'; btn.style.background = '#10b981'; btn.style.color = '#042f2e'; }
+      };
+
+      // Drag support
+      let dragging = false, ox = 0, oy = 0;
+      widget?.addEventListener('mousedown', (e) => {
+        if (e.target.tagName === 'BUTTON') return;
+        dragging = true;
+        const r = widget.getBoundingClientRect();
+        ox = e.clientX - r.left; oy = e.clientY - r.top;
+        widget.style.cursor = 'grabbing';
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging || !widget) return;
+        widget.style.left = Math.max(8, Math.min(window.innerWidth - widget.offsetWidth - 8, e.clientX - ox)) + 'px';
+        widget.style.top = Math.max(8, Math.min(window.innerHeight - widget.offsetHeight - 8, e.clientY - oy)) + 'px';
+        widget.style.right = 'auto';
+      });
+      window.addEventListener('mouseup', () => {
+        dragging = false;
+        if (widget) widget.style.cursor = 'grab';
+      });
+    })();
+  </script>
+</body>
+</html>

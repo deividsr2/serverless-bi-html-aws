@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal BI — Workspace (Usuários Internos)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 14% 18%, rgba(158, 197, 223, 0.14), transparent 36%),
+        radial-gradient(circle at 86% 82%, rgba(139, 92, 246, 0.14), transparent 38%),
+        #0b0f19;
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(180deg, rgba(33, 37, 43, 0.92), rgba(21, 24, 29, 0.96));
+      backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 22px;
+      padding: 28px 28px 32px;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.55);
+    }
+    .dots { display: flex; gap: 7px; margin-bottom: 18px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot.r { background: #ff5f57; }
+    .dot.y { background: #febc2e; }
+    .dot.g { background: #28c840; }
+    h1 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; }
+    .sub { font-size: 0.84rem; color: #94a3b8; line-height: 1.5; margin-bottom: 20px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
+    .field input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(11, 15, 25, 0.85);
+      color: #fff;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .field input:focus { border-color: #9ec5df; box-shadow: 0 0 0 3px rgba(158,197,223,0.22); }
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .err-box {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      font-size: 0.82rem;
+      display: none;
+    }
+
+    /* Portal Shell */
+    .portal-shell { display: none; min-height: 100vh; width: 100%; }
+    .portal-shell.active { display: flex; }
+    .mac-sidebar {
+      width: 268px;
+      min-width: 268px;
+      margin: 14px 0 14px 14px;
+      height: calc(100vh - 28px);
+      position: sticky;
+      top: 14px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(33, 37, 43, 0.94), rgba(21, 24, 29, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 55px rgba(0,0,0,0.45);
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; padding: 4px 6px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 12px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: rgba(158,197,223,0.22); border: 1px solid rgba(255,255,255,0.22); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.8rem; }
+    .nav-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; padding: 6px 8px; font-weight: 700; }
+    .dash-nav-list { flex: 1; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 4px; }
+    .dash-nav-item {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      color: #cbd5e1;
+      border-radius: 11px;
+      padding: 10px 12px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      overflow: hidden;
+      transition: all 0.15s ease;
+    }
+    .dash-nav-item:hover { background: rgba(255,255,255,0.07); color: #fff; }
+    .dash-nav-item.active {
+      background: linear-gradient(90deg, rgba(158, 197, 223, 0.24), rgba(255,255,255,0.06));
+      border-color: rgba(255,255,255,0.14);
+      color: #fff;
+      box-shadow: inset 3px 0 0 #9ec5df;
+    }
+    .dash-nav-item strong { font-size: 0.83rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+    .dash-nav-item span { font-size: 0.7rem; color: #94a3b8; font-family: 'JetBrains Mono', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+    .sidebar-footer { border-top: 1px solid rgba(255,255,255,0.08); padding-top: 12px; margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .user-pill { font-size: 0.76rem; color: #cbd5e1; background: rgba(255,255,255,0.05); padding: 8px 10px; border-radius: 10px; }
+    .btn-logout {
+      width: 100%;
+      padding: 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(239,68,68,0.35);
+      background: rgba(239,68,68,0.12);
+      color: #fca5a5;
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .portal-main { flex: 1; display: flex; flex-direction: column; padding: 16px 24px; min-width: 0; }
+    .portal-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      background: rgba(21,29,48,0.75);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 12px 18px;
+      border-radius: 14px;
+    }
+    .portal-frame {
+      flex: 1;
+      width: 100%;
+      min-height: calc(100vh - 110px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 18px;
+      background: #0b0f19;
+    }
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      border: 1px dashed rgba(255,255,255,0.14);
+      border-radius: 18px;
+      padding: 40px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-wrap" id="portalLoginWrap">
+    <div class="login-card">
+      <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+      <h1>🏢 Portal do Workspace</h1>
+      <p class="sub">Acesso exclusivo para <strong>usuários internos</strong>. Faça login uma única vez com seu e-mail e senha para navegar livremente entre todos os seus dashboards liberados.</p>
+      <form id="portalLoginForm">
+        <div class="field">
+          <label for="portalEmail">E-mail Corporativo / Cadastrado</label>
+          <input type="email" id="portalEmail" required placeholder="seu.email@empresa.com">
+        </div>
+        <div class="field">
+          <label for="portalPassword">Senha de Acesso</label>
+          <input type="password" id="portalPassword" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn-primary" id="btnPortalLogin">🔓 Entrar no Workspace</button>
+      </form>
+      <div class="err-box" id="portalLoginErr"></div>
+    </div>
+  </div>
+
+  <div class="portal-shell" id="portalShell">
+    <aside class="mac-sidebar">
+      <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+      <div class="brand-row">
+        <div class="avatar" id="portalBrandAvatar">BI</div>
+        <div style="min-width:0; flex:1;">
+          <strong id="portalBrandName" style="font-size:0.94rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Usuário</strong>
+          <span style="font-size:0.7rem;color:#94a3b8;">Workspace • Usuário Interno</span>
+        </div>
+      </div>
+      <div class="nav-label">📊 Seus Dashboards</div>
+      <div class="dash-nav-list" id="portalDashList"></div>
+      <div class="sidebar-footer">
+        <div class="user-pill" id="portalUserPill">Usuário: -</div>
+        <button type="button" class="btn-logout" onclick="portalLogout()">🔒 Sair do Portal</button>
+      </div>
+    </aside>
+
+    <main class="portal-main">
+      <div class="portal-topbar">
+        <div>
+          <strong id="portalActiveTitle" style="font-size:1rem;">Selecione um dashboard na barra lateral</strong>
+          <span id="portalActiveMeta" style="display:block;font-size:0.76rem;color:#94a3b8;">Navegação contínua sem redigitar token</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a id="portalOpenExternalBtn" href="#" target="_blank" style="display:none;padding:7px 14px;border-radius:9px;background:rgba(59,130,246,0.2);border:1px solid rgba(59,130,246,0.4);color:#93c5fd;text-decoration:none;font-size:0.8rem;font-weight:600;">↗️ Abrir em Nova Aba</a>
+        </div>
+      </div>
+      <div class="empty-state" id="portalEmptyState">
+        <div style="font-size:2.4rem;margin-bottom:10px;">📊</div>
+        <h3>Nenhum dashboard selecionado</h3>
+        <p style="font-size:0.86rem;margin-top:6px;">Clique em qualquer painel autorizado na esquerda para abrir instantaneamente.</p>
+      </div>
+      <iframe id="portalFrame" class="portal-frame" style="display:none;"></iframe>
+    </main>
+  </div>
+
+  <script>
+    const PORTAL_GOV_API = "__PORTAL_GOV_API__";
+
+    function dvSha256Bytes(msgBytes) {
+      const K = new Uint32Array([
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ]);
+      const H = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+      const l = msgBytes.length;
+      const bitLenHi = Math.floor((l * 8) / 0x100000000);
+      const bitLenLo = (l * 8) >>> 0;
+      const paddedLen = Math.ceil((l + 9) / 64) * 64;
+      const padded = new Uint8Array(paddedLen);
+      padded.set(msgBytes);
+      padded[l] = 0x80;
+      const dv = new DataView(padded.buffer);
+      dv.setUint32(paddedLen - 8, bitLenHi, false);
+      dv.setUint32(paddedLen - 4, bitLenLo, false);
+      const W = new Uint32Array(64);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+      for (let off = 0; off < paddedLen; off += 64) {
+        for (let i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4, false);
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+          const s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+          W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = (e & f) ^ ((~e) & g);
+          const temp1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const temp2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + temp1) >>> 0;
+          d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+        }
+        H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+        H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+      }
+      const out = new Uint8Array(32);
+      const outDv = new DataView(out.buffer);
+      for (let i = 0; i < 8; i++) outDv.setUint32(i * 4, H[i], false);
+      return out;
+    }
+
+    function dvSha256Hex(str) {
+      const bytes = dvSha256Bytes(new TextEncoder().encode(str));
+      return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function dvComputeIteratedHash(password, salt, rounds) {
+      let cur = salt + ':' + password;
+      for (let i = 0; i < rounds; i++) {
+        cur = dvSha256Hex(cur + ':' + i);
+      }
+      return cur;
+    }
+
+    function dvDecryptBase64(b64, keyHex) {
+      const bin = atob(b64);
+      const cipher = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) cipher[i] = bin.charCodeAt(i);
+      const out = new Uint8Array(cipher.length);
+      const enc = new TextEncoder();
+      let offset = 0, counter = 0;
+      while (offset < cipher.length) {
+        const block = dvSha256Bytes(enc.encode(keyHex + ':' + counter));
+        const len = Math.min(32, cipher.length - offset);
+        for (let i = 0; i < len; i++) out[offset + i] = cipher[offset + i] ^ block[i];
+        offset += len;
+        counter++;
+      }
+      return new TextDecoder().decode(out);
+    }
+
+    let portalSession = null;
+
+    function savePortalSession(sess) {
+      portalSession = sess;
+      sessionStorage.setItem('dv_portal_session', JSON.stringify(sess));
+      renderPortalWorkspace();
+    }
+
+    window.portalLogout = function() {
+      portalSession = null;
+      sessionStorage.removeItem('dv_portal_session');
+      document.getElementById('portalShell').classList.remove('active');
+      document.getElementById('portalLoginWrap').style.display = 'flex';
+      document.getElementById('portalFrame').src = 'about:blank';
+    };
+
+    function getUserInitials(nameOrEmail) {
+      const parts = String(nameOrEmail || 'DV').trim().split(/[\s@._-]+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return String(nameOrEmail || 'DV').slice(0, 2).toUpperCase();
+    }
+
+    function renderPortalWorkspace() {
+      if (!portalSession) return;
+      document.getElementById('portalLoginWrap').style.display = 'none';
+      document.getElementById('portalShell').classList.add('active');
+      const displayName = portalSession.nome || portalSession.email;
+      const brandNameEl = document.getElementById('portalBrandName');
+      const brandAvEl = document.getElementById('portalBrandAvatar');
+      if (brandNameEl) brandNameEl.textContent = displayName;
+      if (brandAvEl) brandAvEl.textContent = getUserInitials(displayName);
+
+      document.getElementById('portalUserPill').innerHTML =
+        `<strong>${displayName}</strong><br><span style="color:#6ee7b7;">🏢 INTERNO</span>` +
+        (portalSession.grupo ? ` • <span style="color:#c4b5fd;">${portalSession.grupo}</span>` : '');
+
+      const listEl = document.getElementById('portalDashList');
+      const items = portalSession.dashboards || [];
+      if (!items.length) {
+        listEl.innerHTML = '<div style="padding:12px;color:#94a3b8;font-size:0.8rem;">Nenhum dashboard ativo vinculado a este usuário.</div>';
+        return;
+      }
+
+      listEl.innerHTML = items.map((d, idx) => `
+        <button type="button" class="dash-nav-item" id="portalNav_${idx}" onclick="openPortalDashboard(${idx})">
+          <strong>📊 ${d.dash}</strong>
+          <span>${d.pasta}${d.grupo ? ' • ' + d.grupo : ''}</span>
+        </button>
+      `).join('');
+
+      openPortalDashboard(0);
+    }
+
+    window.openPortalDashboard = function(idx) {
+      const items = portalSession?.dashboards || [];
+      const item = items[idx];
+      if (!item) return;
+
+      document.querySelectorAll('.dash-nav-item').forEach(el => el.classList.remove('active'));
+      document.getElementById('portalNav_' + idx)?.classList.add('active');
+
+      document.getElementById('portalActiveTitle').textContent = item.dash;
+      document.getElementById('portalActiveMeta').textContent =
+        `Pasta: ${item.pasta}` + (item.rls_regra ? ` • RLS ativo: ${item.rls_regra}` : ' • Acesso sem restrição RLS');
+
+      const handoff = encodeURIComponent(JSON.stringify({
+        email: portalSession.email,
+        token: item.token,
+        portal: true
+      }));
+      const targetUrlWithHandoff = item.url + '#dvPortal=' + handoff;
+
+      const extBtn = document.getElementById('portalOpenExternalBtn');
+      extBtn.style.display = 'inline-block';
+      extBtn.href = targetUrlWithHandoff;
+
+      document.getElementById('portalEmptyState').style.display = 'none';
+      const frame = document.getElementById('portalFrame');
+      frame.style.display = 'block';
+      frame.src = targetUrlWithHandoff;
+    };
+
+    document.getElementById('portalLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('portalEmail').value.trim().toLowerCase();
+      const password = document.getElementById('portalPassword').value;
+      const errEl = document.getElementById('portalLoginErr');
+      const btn = document.getElementById('btnPortalLogin');
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = '⏳ Autenticando...';
+
+      try {
+        // 1. Try local API if served from localhost Studio
+        if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+          const r = await fetch('/api/portal/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+          });
+          const data = await r.json();
+          if (!data.success) throw new Error(data.error || 'Falha no login');
+          savePortalSession(data.session);
+          return;
+        }
+
+        // 2. S3 static origin verification via ./portal-users.json
+        const res = await fetch('./portal-users.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('Manifesto do Portal indisponível (HTTP ' + res.status + ').');
+        const manifest = await res.json();
+        const emailHash = dvSha256Hex(email);
+        const userEntry = (manifest.users || []).find(u => u.emailHash === emailHash);
+        if (!userEntry) {
+          throw new Error('Usuário interno não encontrado ou sem acesso liberado.');
+        }
+        if (userEntry.status === 'BLOQUEADO') {
+          throw new Error('Usuário bloqueado pelo administrador.');
+        }
+        const computed = dvComputeIteratedHash(password, userEntry.salt, userEntry.rounds || 2000);
+        if (computed !== userEntry.pwdHashHex) {
+          throw new Error('Senha incorreta.');
+        }
+        const wrapKey = dvSha256Hex(computed + ':keyring');
+        const jsonText = dvDecryptBase64(userEntry.wrappedKeyringB64, wrapKey);
+        const keyring = JSON.parse(jsonText);
+        savePortalSession({
+          email,
+          nome: userEntry.nome,
+          tipo_usuario: 'INTERNO',
+          grupo: userEntry.grupo || '',
+          dashboards: keyring.dashboards || []
+        });
+      } catch (err) {
+        errEl.textContent = '❌ ' + err.message;
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔓 Entrar no Workspace';
+      }
+    });
+
+    // Restore active session
+    try {
+      const raw = sessionStorage.getItem('dv_portal_session');
+      if (raw) {
+        portalSession = JSON.parse(raw);
+        if (portalSession && portalSession.email) renderPortalWorkspace();
+      }
+    } catch (_) {}
+  </script>
+</body>
+</html>

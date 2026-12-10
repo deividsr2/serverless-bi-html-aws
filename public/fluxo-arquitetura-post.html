@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arquitetura BI HTML Serverless na AWS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #131e36;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --aws: #ff9900;
+      --emerald: #10b981;
+      --blue: #3b82f6;
+      --violet: #8b5cf6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1600px;
+      height: 1040px;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .canvas {
+      position: relative;
+      width: 1600px;
+      height: 1040px;
+      padding: 28px 44px 26px;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 14% 16%, rgba(59, 130, 246, 0.14), transparent 40%),
+        radial-gradient(circle at 86% 84%, rgba(16, 185, 129, 0.13), transparent 42%),
+        radial-gradient(circle at 52% 48%, rgba(139, 92, 246, 0.06), transparent 55%),
+        var(--bg);
+    }
+
+    .grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    /* Header */
+    .header {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 153, 0, 0.12);
+      border: 1px solid rgba(255, 153, 0, 0.45);
+      color: #fbbf24;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .title {
+      font-size: 31px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .title span {
+      background: linear-gradient(90deg, #34d399, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-kpis {
+      display: flex;
+      gap: 12px;
+    }
+
+    .hkpi {
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #6ee7b7;
+      white-space: nowrap;
+    }
+
+    /* AWS Cloud Container */
+    .aws-frame {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      border: 2px dashed rgba(148, 163, 184, 0.34);
+      border-radius: 24px;
+      background: rgba(10, 16, 30, 0.62);
+      padding: 34px 32px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .aws-frame-tag {
+      position: absolute;
+      top: -15px;
+      left: 28px;
+      padding: 5px 16px;
+      border-radius: 9px;
+      background: #0b1222;
+      border: 1.5px solid rgba(255, 153, 0, 0.52);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 800;
+      color: #ff9900;
+    }
+
+    /* SVG Connectors Overlay */
+    .connectors {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Architecture Grid */
+    .arch-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 340px 1fr 410px;
+      grid-template-rows: 1fr 1fr;
+      gap: 28px 54px;
+      height: 100%;
+      align-items: center;
+    }
+
+    /* Node Cards */
+    .node {
+      background: linear-gradient(180deg, rgba(20, 30, 52, 0.96), rgba(13, 21, 38, 0.96));
+      border: 1.5px solid rgba(148, 163, 184, 0.24);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .node.green { border-color: rgba(16, 185, 129, 0.55); box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.14), 0 18px 42px rgba(0, 0, 0, 0.45); }
+    .node.orange { border-color: rgba(255, 153, 0, 0.55); box-shadow: 0 0 0 1px rgba(255, 153, 0, 0.14), 0 18px 42px rgba(0, 0, 0, 0.45); }
+    .node.blue { border-color: rgba(59, 130, 246, 0.55); box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.14), 0 18px 42px rgba(0, 0, 0, 0.45); }
+    .node.violet { border-color: rgba(139, 92, 246, 0.55); box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.14), 0 18px 42px rgba(0, 0, 0, 0.45); }
+
+    .node-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .aws-tile {
+      width: 54px;
+      height: 54px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .aws-tile svg { width: 32px; height: 32px; }
+    .tile-s3 { background: linear-gradient(135deg, #3f8624, #2b6216); }
+    .tile-lambda { background: linear-gradient(135deg, #ed7100, #c85100); }
+    .tile-web { background: linear-gradient(135deg, #10b981, #047857); }
+    .tile-portal { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+    .tile-folder { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+    .tile-gov { background: linear-gradient(135deg, #3b48cc, #232d8f); }
+
+    .step-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .node-title {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: #fff;
+    }
+
+    .node-sub {
+      font-size: 13.5px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .mini-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #e2e8f0;
+    }
+
+    .mini-pill.green { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.38); color: #6ee7b7; }
+    .mini-pill.orange { background: rgba(255, 153, 0, 0.14); border-color: rgba(255, 153, 0, 0.38); color: #fcd34d; }
+    .mini-pill.blue { background: rgba(59, 130, 246, 0.14); border-color: rgba(59, 130, 246, 0.38); color: #93c5fd; }
+    .mini-pill.violet { background: rgba(139, 92, 246, 0.15); border-color: rgba(139, 92, 246, 0.4); color: #c4b5fd; }
+
+    /* Subfolder Bundle Card (Right Column spanning 2 rows) */
+    .bundle-card {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+      height: 100%;
+      justify-content: space-between;
+      padding: 22px 24px;
+    }
+
+    .folder-tree {
+      background: #060a14;
+      border: 1px solid rgba(139, 92, 246, 0.35);
+      border-radius: 14px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .folder-path {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #c4b5fd;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .tree-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .tree-ico { font-size: 18px; line-height: 1.2; }
+    .tree-item strong { display: block; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: #f8fafc; margin-bottom: 2px; }
+    .tree-item span { font-size: 12px; color: #94a3b8; line-height: 1.35; }
+
+    .gov-box {
+      padding: 13px 15px;
+      border-radius: 13px;
+      background: rgba(59, 72, 204, 0.14);
+      border: 1px solid rgba(99, 102, 241, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .gov-box-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #c7d2fe;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Footer Pillars */
+    .footer {
+      position: relative;
+      z-index: 2;
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .foot-item {
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .foot-ico { font-size: 22px; }
+    .foot-item strong { display: block; font-size: 14px; color: #f8fafc; margin-bottom: 2px; }
+    .foot-item span { font-size: 12.5px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="grid-bg"></div>
+
+    <!-- Header -->
+    <header class="header">
+      <div>
+        <div class="eyebrow">☁️ Arquitetura de Dados &amp; BI Serverless na AWS</div>
+        <h1 class="title">Governança de Dashboards HTML no <span>AWS S3 + Lambda + IA</span></h1>
+      </div>
+      <div class="header-kpis">
+        <div class="hkpi">⚡ Zero SPICE</div>
+        <div class="hkpi">🧠 IA só lê Metadados</div>
+        <div class="hkpi">💸 R$ 0 / Leitor</div>
+      </div>
+    </header>
+
+    <!-- Main AWS Cloud Diagram -->
+    <div class="aws-frame">
+      <span class="aws-frame-tag">☁️ AWS Cloud — Separação de Buckets + Orquestração Serverless + Catálogo Centralizado</span>
+
+      <!-- Crisp SVG Arrows matching the user's base.canvas connections -->
+      <svg class="connectors" viewBox="0 0 1508 660" preserveAspectRatio="none">
+        <defs>
+          <marker id="arrOrange" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+            <path d="M0,1 L9,5 L0,9 z" fill="#ff9900" />
+          </marker>
+          <marker id="arrGreen" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+            <path d="M0,1 L9,5 L0,9 z" fill="#10b981" />
+          </marker>
+          <marker id="arrBlue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+            <path d="M0,1 L9,5 L0,9 z" fill="#38bdf8" />
+          </marker>
+          <marker id="arrViolet" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+            <path d="M0,1 L9,5 L0,9 z" fill="#a78bfa" />
+          </marker>
+        </defs>
+
+        <!-- 1. S3 Tradicional -> Lambda (Right) -->
+        <line x1="376" y1="168" x2="430" y2="168" stroke="#ff9900" stroke-width="3.5" stroke-dasharray="7 5" marker-end="url(#arrOrange)" />
+
+        <!-- 2. S3 Tradicional -> S3 HTML Bucket (Down, via Lambda engine) -->
+        <line x1="202" y1="296" x2="202" y2="356" stroke="#10b981" stroke-width="3.5" marker-end="url(#arrGreen)" />
+
+        <!-- 3. Lambda -> S3 HTML Bucket / Subpasta (Right to Bundle) -->
+        <line x1="996" y1="168" x2="1050" y2="168" stroke="#ff9900" stroke-width="3.5" stroke-dasharray="7 5" marker-end="url(#arrOrange)" />
+
+        <!-- 4. S3 HTML Bucket -> HTML Pai (Right) -->
+        <line x1="376" y1="490" x2="430" y2="490" stroke="#38bdf8" stroke-width="3.5" marker-end="url(#arrBlue)" />
+
+        <!-- 5. HTML Pai -> Subpasta do Dashboard (Right to Bundle) -->
+        <line x1="996" y1="490" x2="1050" y2="490" stroke="#a78bfa" stroke-width="3.5" marker-end="url(#arrViolet)" />
+      </svg>
+
+      <div class="arch-grid">
+        <!-- ROW 1, COL 1: S3 Bucket Tradicional -->
+        <div class="node green" style="grid-column: 1; grid-row: 1;">
+          <div class="node-head">
+            <div class="aws-tile tile-s3">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="7" ry="3"/><path d="M5 5v12c0 1.66 3.13 3 7 3s7-1.34 7-3V5"/><path d="M5 11c0 1.66 3.13 3 7 3s7-1.34 7-3"/></svg>
+            </div>
+            <div>
+              <div class="step-num">1. Origem dos Dados</div>
+              <div class="node-title">S3 — Bucket Tradicional</div>
+            </div>
+          </div>
+          <p class="node-sub">Data Lake corporativo <strong>100% privado</strong> onde ficam as tabelas analíticas em Apache Parquet e consultas Athena.</p>
+          <div class="pill-row">
+            <span class="mini-pill green">🔒 100% Privado</span>
+            <span class="mini-pill">Parquet + Athena</span>
+          </div>
+        </div>
+
+        <!-- ROW 1, COL 2: AWS Lambda (Motor de Movimentações) -->
+        <div class="node orange" style="grid-column: 2; grid-row: 1;">
+          <div class="node-head">
+            <div class="aws-tile tile-lambda">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20l5-10L8 4H5"/><path d="M11 10l6 10h3"/></svg>
+            </div>
+            <div>
+              <div class="step-num">2. Motor de Movimentação &amp; Metadados</div>
+              <div class="node-title">AWS Lambda (Python + DuckDB + dbt)</div>
+            </div>
+          </div>
+          <p class="node-sub">
+            Orquestra a sincronização do Parquet do Data Lake para a subpasta do Bucket Web e gera automaticamente o <strong>JSON leve de metadados/schema</strong> — permitindo que qualquer IA crie o HTML <strong>sem ler milhões de linhas</strong>.
+          </p>
+          <div class="pill-row">
+            <span class="mini-pill orange">⚙️ Movimenta Parquet</span>
+            <span class="mini-pill orange">🧬 Gera Schema JSON</span>
+            <span class="mini-pill">Rastreabilidade</span>
+          </div>
+        </div>
+
+        <!-- ROW 2, COL 1: S3 Bucket Habilitado para HTML -->
+        <div class="node green" style="grid-column: 1; grid-row: 2;">
+          <div class="node-head">
+            <div class="aws-tile tile-web">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+            </div>
+            <div>
+              <div class="step-num">3. Camada Web Dedicada</div>
+              <div class="node-title">S3 — Bucket Habilitado p/ HTML</div>
+            </div>
+          </div>
+          <p class="node-sub">2º bucket S3 isolado do Lakehouse, configurado com <strong>Static Website Hosting</strong> para servir o Portal Pai e cada dashboard publicado.</p>
+          <div class="pill-row">
+            <span class="mini-pill green">🌐 S3 Static Web</span>
+            <span class="mini-pill">Isolado do Lake</span>
+          </div>
+        </div>
+
+        <!-- ROW 2, COL 2: HTML Pai (Portal Principal) -->
+        <div class="node blue" style="grid-column: 2; grid-row: 2;">
+          <div class="node-head">
+            <div class="aws-tile tile-portal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </div>
+            <div>
+              <div class="step-num">4. Catálogo Centralizado</div>
+              <div class="node-title">HTML Pai — Painel Principal (Portal BI)</div>
+            </div>
+          </div>
+          <p class="node-sub">
+            Centraliza o acesso a todos os dashboards HTML da empresa em um único ponto governado — <strong>acabando com links soltos sem dono</strong>. Usuários internos entram com login único e navegam nos painéis liberados.
+          </p>
+          <div class="pill-row">
+            <span class="mini-pill blue">📚 Catálogo Único</span>
+            <span class="mini-pill blue">🏢 Login Interno</span>
+            <span class="mini-pill">Acesso aos HTMLs filhos</span>
+          </div>
+        </div>
+
+        <!-- COL 3 (ROWS 1-2): Subpasta do Dashboard + Conteúdo + Governança -->
+        <div class="node violet bundle-card">
+          <div>
+            <div class="node-head" style="margin-bottom: 10px;">
+              <div class="aws-tile tile-folder">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+              </div>
+              <div>
+                <div class="step-num">5. Pacote Versionado por Painel</div>
+                <div class="node-title">Subpasta do Dashboard</div>
+              </div>
+            </div>
+            <p class="node-sub" style="margin-bottom: 12px;">Cada painel vive isolado na sua própria pasta dentro do Bucket HTML com tudo que precisa para rodar:</p>
+
+            <div class="folder-tree">
+              <div class="folder-path">📁 s3://bucket-html/dashboards/&lt;painel_v1&gt;/</div>
+
+              <div class="tree-item">
+                <span class="tree-ico">🦆</span>
+                <div>
+                  <strong>fonte.parquet</strong>
+                  <span>Dados reais do painel prontos para leitura direta (zero SPICE).</span>
+                </div>
+              </div>
+
+              <div class="tree-item">
+                <span class="tree-ico">🧬</span>
+                <div>
+                  <strong>schema_metadata.json</strong>
+                  <span>Metadados leves (colunas, tipos, amostras) para qualquer IA gerar o layout.</span>
+                </div>
+              </div>
+
+              <div class="tree-item">
+                <span class="tree-ico">🌐</span>
+                <div>
+                  <strong>index.html (URL de Acesso)</strong>
+                  <span>Dashboard interativo em Chart.js pronto para abrir no navegador.</span>
+                </div>
+              </div>
+
+              <div class="tree-item">
+                <span class="tree-ico">🔐</span>
+                <div>
+                  <strong>access.json (Permissões &amp; RLS)</strong>
+                  <span>Controla quem acessa e aplica filtro linha a linha em tempo real.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="gov-box">
+            <div class="gov-box-title">🛡️ Governança Serverless (DynamoDB + AWS SES)</div>
+            <div class="pill-row">
+              <span class="mini-pill green">🌐 Link Público</span>
+              <span class="mini-pill violet">🔑 Token + SES</span>
+              <span class="mini-pill blue">🏢 Portal BI</span>
+              <span class="mini-pill orange">🛡️ RLS + Auditoria</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom 3 Pillars -->
+    <footer class="footer">
+      <div class="foot-item">
+        <span class="foot-ico">🔒</span>
+        <div><strong>Segurança por Separação</strong><span>Data Lake bruto permanece 100% privado; web consome só o Bucket HTML.</span></div>
+      </div>
+      <div class="foot-item">
+        <span class="foot-ico">🤖</span>
+        <div><strong>Agnóstico de IA (Metadados Leves)</strong><span>Qualquer IA cria o HTML a partir do JSON de schema — zero envio de dados sensíveis.</span></div>
+      </div>
+      <div class="foot-item">
+        <span class="foot-ico">🚀</span>
+        <div><strong>Escala Sem Licença por Leitor</strong><span>100% Serverless na AWS com governança real, versionamento e custo quase zero.</span></div>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

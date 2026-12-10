@@ -1,0 +1,31 @@
+# Segredos e variáveis de ambiente (NUNCA versionar)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dados locais, governança (tokens/senhas/auditoria), cache S3 e dashboards gerados
+data/
+generated/
+*.parquet
+
+# Vídeos locais, notas internas e prints de tela com dados de sessão
+*.mp4
+PROXIMOS_PASSOS.md
+public/img/
+public/apresentacao-linkedin.html
+public/demo-completa-linkedin.html
+public/demo-ia-externa-linkedin.html
+
+# Dependências, Python bytecode e arquivos temporários
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/

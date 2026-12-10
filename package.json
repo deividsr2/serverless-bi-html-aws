@@ -1,0 +1,19 @@
+{
+  "name": "dv_dash",
+  "version": "1.0.0",
+  "description": "DV Dash Studio — BI HTML Serverless com DuckDB, AWS S3, DynamoDB, SES, RLS e Portal Workspace",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "dashboard",
+    "duckdb",
+    "lakehouse",
+    "ai",
+    "parquet",
+    "chartjs"
+  ],
+  "author": "Deivid",
+  "license": "MIT"
+}

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Serverless BI Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(99, 102, 241, 0.18), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.14), transparent 45%),
+        #080c16;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 410px;
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(22px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 20px;
+      padding: 30px 28px 26px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+      position: relative;
+      overflow: hidden;
+    }
+    .login-card::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, #10b981, #38bdf8, #6366f1);
+    }
+    .mac-dots { display: flex; gap: 6px; margin-bottom: 18px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot.r { background: #ff5f56; } .dot.y { background: #ffbd2e; } .dot.g { background: #27c93f; }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .badge {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #3b82f6);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.95rem;
+      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
+    }
+    .brand h1 { font-size: 1.15rem; font-weight: 800; }
+    .brand p { font-size: 0.78rem; color: #94a3b8; margin-top: 2px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.76rem; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
+    .field input {
+      width: 100%;
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 10px;
+      padding: 11px 13px;
+      color: #f8fafc;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    .field input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22); }
+    .btn-submit {
+      width: 100%;
+      margin-top: 6px;
+      padding: 12px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(99, 102, 241, 0.35);
+      transition: filter 0.15s ease;
+    }
+    .btn-submit:hover { filter: brightness(1.08); }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+    .err-box {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      font-size: 0.8rem;
+    }
+    .foot-link {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      text-align: center;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+    .foot-link a { color: #a5b4fc; text-decoration: none; font-weight: 600; }
+    .foot-link a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="login-card">
+    <div class="mac-dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+    <div class="brand">
+      <div class="badge">DV</div>
+      <div>
+        <h1>Serverless BI Studio</h1>
+        <p>Acesso Protegido · Lakehouse, Lab &amp; BI</p>
+      </div>
+    </div>
+
+    <form id="loginForm">
+      <div class="field">
+        <label for="email">E-mail ou Usuário</label>
+        <input type="text" id="email" required placeholder="seu.email@empresa.com ou convidado" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="password">Senha</label>
+        <input type="password" id="password" required placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button type="submit" id="btnSubmit" class="btn-submit">🔐 Entrar na Plataforma</button>
+      <div id="errBox" class="err-box"></div>
+    </form>
+
+    <div style="margin-top:16px; padding-top:14px; border-top:1px solid rgba(148,163,184,0.14);">
+      <button type="button" id="btnGuestPass" style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(16,185,129,0.38); background:rgba(16,185,129,0.12); color:#6ee7b7; font-weight:600; font-size:0.82rem; cursor:pointer;">
+        🎫 Acesso Convidado (Gerar Senha de Uso Único)
+      </button>
+      <div id="guestBox" style="display:none; margin-top:10px; padding:10px 12px; border-radius:10px; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); font-size:0.78rem; color:#d1fae5; line-height:1.45;">
+        <div>Usuário: <strong>convidado</strong> · Senha gerada: <code id="guestPassText" style="font-size:0.86rem; background:#0b1120; padding:2px 7px; border-radius:6px; color:#34d399; font-weight:700;"></code></div>
+        <div style="color:#94a3b8; font-size:0.73rem; margin-top:4px;">Os campos já foram preenchidos acima. Esta senha expira automaticamente após o login.</div>
+      </div>
+    </div>
+
+    <div class="foot-link">
+      Deseja apenas visualizar seus dashboards? <a href="/portal.html">Acessar Portal BI →</a>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('btnGuestPass').addEventListener('click', async () => {
+      const btn = document.getElementById('btnGuestPass');
+      const errBox = document.getElementById('errBox');
+      const guestBox = document.getElementById('guestBox');
+      errBox.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = '⏳ Gerando senha de uso único...';
+      try {
+        const res = await fetch('/api/auth/guest-password', { method: 'POST' });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Falha ao gerar senha.');
+        document.getElementById('email').value = 'convidado';
+        document.getElementById('password').value = data.password;
+        document.getElementById('guestPassText').textContent = data.password;
+        guestBox.style.display = 'block';
+        btn.textContent = '🔄 Gerar Nova Senha de Convidado';
+      } catch (err) {
+        errBox.textContent = '❌ ' + err.message;
+        errBox.style.display = 'block';
+        btn.textContent = '🎫 Acesso Convidado (Gerar Senha de Uso Único)';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmit');
+      const errBox = document.getElementById('errBox');
+      errBox.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = '⏳ Validando...';
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('email').value.trim(),
+            password: document.getElementById('password').value
+          })
+        });
+        const data = await res.json();
+        if (!data.success) {
+          throw new Error(data.error || 'Falha na autenticação.');
+        }
+        const params = new URLSearchParams(window.location.search);
+        const nextUrl = params.get('next') || '/';
+        window.location.href = nextUrl.startsWith('/') ? nextUrl : '/';
+      } catch (err) {
+        errBox.textContent = '❌ ' + err.message;
+        errBox.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = '🔐 Entrar na Plataforma';
+      }
+    });
+  </script>
+</body>
+</html>
