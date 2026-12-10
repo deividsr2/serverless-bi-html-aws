@@ -140,7 +140,7 @@ function runDuckDB(sql) {
   const sk = process.env.AWS_SECRET_ACCESS_KEY || ENV.AWS_SECRET_ACCESS_KEY;
   const st = process.env.AWS_SESSION_TOKEN || ENV.AWS_SESSION_TOKEN || '';
   const reg = process.env.AWS_REGION || ENV.AWS_REGION || 'us-east-1';
-  if (ak && sk) {
+  if (!DEMO_MODE && ak && sk) {
     initSql += `
       LOAD httpfs;
       SET s3_region='${reg}';
@@ -2512,7 +2512,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Enforce Platform Auth Gate in Production (when PLATFORM_AUTH_REQUIRED=1)
-  if (PLATFORM_AUTH_REQUIRED) {
+  if (PLATFORM_AUTH_REQUIRED && !DEMO_MODE) {
     const isPublicPath =
       pathname === '/login.html' ||
       pathname === '/portal.html' ||
