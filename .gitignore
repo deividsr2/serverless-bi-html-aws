@@ -9,6 +9,7 @@
 data/
 generated/
 *.parquet
+!demo_data/*.parquet
 
 # Vídeos locais, notas internas e prints de tela com dados de sessão
 *.mp4

@@ -1,0 +1,10 @@
+services:
+  serverless-bi-studio:
+    build: .
+    container_name: serverless-bi-studio
+    restart: unless-stopped
+    ports:
+      - "3050:3050"
+    environment:
+      - PORT=3050
+      - DEMO_MODE=true

@@ -41,6 +41,75 @@ function loadEnv() {
   return env;
 }
 const ENV = loadEnv();
+const DEMO_MODE = String(process.env.DEMO_MODE || ENV.DEMO_MODE || '').toLowerCase() === 'true';
+const DEMO_DATA_DIR = path.join(ROOT_DIR, 'demo_data');
+
+const DEMO_VIRTUAL_FILES = [
+  { folder: 'futebol/', name: 'brasileirao_2026_classificacao.parquet', key: 'futebol/brasileirao_2026_classificacao.parquet' },
+  { folder: 'futebol/', name: 'brasileirao_2026_jogadores.parquet', key: 'futebol/brasileirao_2026_jogadores.parquet' },
+  { folder: 'vendas/', name: 'analise_estoque.parquet', key: 'vendas/analise_estoque.parquet' }
+];
+
+function getDemoGovernanceState() {
+  const now = new Date().toISOString();
+  return {
+    success: true,
+    demoMode: true,
+    storageMode: 'demo-sandbox',
+    dynamoTable: 'demo_governanca (somente leitura)',
+    htmlBucket: 'demo-bucket-html-publico',
+    dashboards: [
+      {
+        bucket: 'demo-bucket-html-publico',
+        pasta: 'brasileirao_2026_executivo_v1',
+        dash: 'Dashboard Executivo — Brasileirão 2026',
+        url: 'https://demo-bucket-html-publico.s3.amazonaws.com/dashboards/brasileirao_2026_executivo_v1/index.html',
+        sourcePath: 's3://demo-lakehouse-aws/futebol/brasileirao_2026_classificacao.parquet',
+        requireAuth: false,
+        createdAt: now,
+        updatedAt: now
+      },
+      {
+        bucket: 'demo-bucket-html-publico',
+        pasta: 'vendas_ruptura_comercial_v2',
+        dash: 'Painel Comercial — Vendas, Estoque & Ruptura',
+        url: 'https://demo-bucket-html-publico.s3.amazonaws.com/dashboards/vendas_ruptura_comercial_v2/index.html',
+        sourcePath: 's3://demo-lakehouse-aws/vendas/analise_estoque.parquet',
+        requireAuth: true,
+        createdAt: now,
+        updatedAt: now
+      }
+    ],
+    groups: [
+      { nome: 'Diretoria', regra_rls: 'ALL', descricao: 'Visão completa (sem filtro RLS)', createdAt: now },
+      { nome: 'Copa Libertadores', regra_rls: "zona = 'Copa Libertadores'", descricao: 'Filtra somente clubes da zona Libertadores', createdAt: now },
+      { nome: 'Região Sudeste', regra_rls: "regiao = 'Sudeste'", descricao: 'Filtra somente registros da Região Sudeste', createdAt: now }
+    ],
+    users: [
+      { email_usuario: 'diretoria@empresa-demo.com', nome: 'Ana Silva (Demo)', tipo_usuario: 'INTERNO', grupo: 'Diretoria', rls_regra: 'ALL', hasPassword: true, status: 'ATIVO', createdAt: now, updatedAt: now },
+      { email_usuario: 'parceiro.externo@cliente-demo.com', nome: 'Carlos Externo (Demo)', tipo_usuario: 'EXTERNO', grupo: 'Copa Libertadores', rls_regra: "zona = 'Copa Libertadores'", hasPassword: false, status: 'ATIVO', createdAt: now, updatedAt: now }
+    ],
+    accesses: [
+      {
+        id: 'demo_acc_1',
+        bucket: 'demo-bucket-html-publico',
+        pasta: 'vendas_ruptura_comercial_v2',
+        dash: 'Painel Comercial — Vendas, Estoque & Ruptura',
+        email_usuario: 'parceiro.externo@cliente-demo.com',
+        grupo: 'Copa Libertadores',
+        token: 'dv_tok_demo_exemplo_7d',
+        token_status: 'ATIVO',
+        acesso_interno: false,
+        expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(),
+        createdAt: now
+      }
+    ],
+    auditLogs: [
+      { id: 'demo_log_1', pasta: 'brasileirao_2026_executivo_v1', dash: 'Dashboard Executivo — Brasileirão 2026', email_usuario: 'link-publico', acao: 'VISUALIZACAO_PUBLICA', timestamp: now },
+      { id: 'demo_log_2', pasta: 'vendas_ruptura_comercial_v2', dash: 'Painel Comercial — Vendas, Estoque & Ruptura', email_usuario: 'diretoria@empresa-demo.com', acao: 'PORTAL_BI_LOGIN', timestamp: now }
+    ]
+  };
+}
 
 // Detect DuckDB CLI binary
 function getDuckDBBinary() {
@@ -682,6 +751,12 @@ except Exception as e:
 }
 
 function normalizeSourcePath(rawPath) {
+  if (DEMO_MODE) {
+    const base = path.basename(String(rawPath || 'brasileirao_2026_classificacao.parquet')).replace(/[^a-zA-Z0-9._-]/g, '');
+    const allowed = DEMO_VIRTUAL_FILES.map(f => f.name);
+    const chosen = allowed.includes(base) ? base : 'brasileirao_2026_classificacao.parquet';
+    return path.join(DEMO_DATA_DIR, chosen).replace(/\\/g, '/');
+  }
   let p = (rawPath || 's3://dsr-flowlake-lakehouse/vendas/analise_estoque.parquet').replace(/\\/g, '/');
   if (!p.startsWith('s3://') && !path.isAbsolute(p) && !p.startsWith('http')) {
     p = path.join(ROOT_DIR, p).replace(/\\/g, '/');
@@ -2461,6 +2536,90 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname.startsWith('/api/')) {
     try {
+      // 0. Demo Mode status & public sandbox guardrails
+      if (pathname === '/api/demo/status' && req.method === 'GET') {
+        return sendJSON(res, 200, { success: true, demoMode: DEMO_MODE });
+      }
+
+      if (DEMO_MODE) {
+        const DEMO_BLOCKED_PATHS = [
+          '/api/export/publish-s3',
+          '/api/lake/setup-html-bucket',
+          '/api/lake/save-manual-parquet',
+          '/api/lake/validate-formula',
+          '/api/governance/dashboard-auth',
+          '/api/governance/send-email',
+          '/api/governance/groups/create',
+          '/api/governance/groups/delete',
+          '/api/governance/users/create',
+          '/api/governance/users/update',
+          '/api/governance/users/reset-password',
+          '/api/governance/access/create',
+          '/api/governance/access/update-status',
+          '/api/governance/access/grant-bulk'
+        ];
+        if (DEMO_BLOCKED_PATHS.includes(pathname)) {
+          return sendJSON(res, 200, {
+            success: false,
+            demoBlocked: true,
+            error: '🧪 Modo Demo Público: ações de escrita na AWS (S3 / DynamoDB / SES) e fórmulas SQL livres ficam bloqueadas por segurança. Você pode testar o Schema DuckDB, Gerar Contexto p/ IA Externa, Colar HTML Pronto, IA Copilot (com sua API Key da sessão) e Baixar .html!'
+          });
+        }
+        if (pathname === '/api/lake/buckets' && req.method === 'GET') {
+          return sendJSON(res, 200, {
+            success: true,
+            buckets: ['demo-lakehouse-aws'],
+            currentBucket: 'demo-lakehouse-aws',
+            awsConfigured: true,
+            demoMode: true
+          });
+        }
+        if (pathname === '/api/lake/browse') {
+          let prefix = '';
+          if (req.method === 'POST') {
+            const body = await parseBody(req);
+            prefix = String(body.prefix || '');
+          } else {
+            prefix = String(parsedUrl.searchParams.get('prefix') || '');
+          }
+          const folders = prefix === '' ? [
+            { name: 'futebol', prefix: 'futebol/' },
+            { name: 'vendas', prefix: 'vendas/' }
+          ] : [];
+          const files = DEMO_VIRTUAL_FILES
+            .filter(f => (prefix === '' ? false : f.folder === prefix))
+            .map(f => {
+              const fp = path.join(DEMO_DATA_DIR, f.name);
+              const sz = fs.existsSync(fp) ? fs.statSync(fp).size : 0;
+              return {
+                name: f.name,
+                key: f.key,
+                path: `s3://demo-lakehouse-aws/${f.key}`,
+                size: (sz / 1024).toFixed(1) + ' KB',
+                isParquet: true,
+                isS3: true
+              };
+            });
+          return sendJSON(res, 200, {
+            success: true,
+            bucket: 'demo-lakehouse-aws',
+            prefix,
+            folders,
+            files,
+            demoMode: true
+          });
+        }
+        if (pathname === '/api/governance/state' && req.method === 'GET') {
+          return sendJSON(res, 200, getDemoGovernanceState());
+        }
+        if (pathname === '/api/governance/check-ses' && req.method === 'GET') {
+          return sendJSON(res, 200, { success: true, configured: false, demoMode: true, message: 'Modo Demo (AWS SES desabilitado)' });
+        }
+        if (pathname === '/api/governance/check-dynamodb' && req.method === 'POST') {
+          return sendJSON(res, 200, { success: true, mode: 'demo-sandbox', demoMode: true, message: 'Modo Demo (DynamoDB somente leitura)' });
+        }
+      }
+
       // 1. List Lake Sources
       if (pathname === '/api/lake/sources' && req.method === 'GET') {
         const sources = [];

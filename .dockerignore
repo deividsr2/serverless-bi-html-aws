@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+data/
+generated/
+*.mp4
+*.log
+node_modules/
+PROXIMOS_PASSOS.md
+public/img/
+public/apresentacao-linkedin.html
+public/demo-completa-linkedin.html
+public/demo-ia-externa-linkedin.html
